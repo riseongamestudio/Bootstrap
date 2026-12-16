@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     [Serializable]
     public sealed class BootStageSettings {
         [SerializeField] private string key;
@@ -79,11 +79,11 @@ namespace RiseOn.Bootstrapper {
         [SerializeField] internal List<BootProfileSettings> profiles = new() { BootProfileSettings.Default() };
         [SerializeField] internal List<BootSceneProfile> scenes = new();
         internal BootProfileSettings Profile(BootProfileId id) {
-            return profiles.SingleOrDefault(x => x.id == id.Guid) ?? throw new InvalidOperationException("Unknown boot profile " + id + ". Apply profile keys in Project Settings > RiseOn > Bootstrapper.");
+            return profiles.SingleOrDefault(x => x.id == id.Guid) ?? throw new InvalidOperationException("Unknown boot profile " + id + ". Apply profile keys in Project Settings > RiseOn > Bootstrap.");
         }
         internal BootProfileId ResolveScene(int index, string guid = null) {
             if (guid != null) return new BootProfileId(scenes.SingleOrDefault(x => x.sceneGuid == guid)?.profile ?? defaultProfile);
-            if (playerScenes == null) throw new InvalidOperationException("The build is missing its boot scene profile mapping. Build with the Bootstrapper build processor enabled.");
+            if (playerScenes == null) throw new InvalidOperationException("The build is missing its boot scene profile mapping. Build with the Bootstrap build processor enabled.");
             return new BootProfileId(playerScenes.TryGetValue(index, out var profile) ? profile : defaultProfile);
         }
         [SerializeField] internal List<ShaderVariantCollection> shaders = new();

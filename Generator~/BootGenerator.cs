@@ -7,17 +7,17 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
-namespace RiseOn.Bootstrapper.Generator {
+namespace RiseOn.Bootstrap.Generator {
     [Generator]
     public sealed class BootGenerator : ISourceGenerator {
-        private static readonly DiagnosticDescriptor invalid = new("BOOT001", "Invalid boot registration", "{0}", "Bootstrapper", DiagnosticSeverity.Error, true);
+        private static readonly DiagnosticDescriptor invalid = new("BOOT001", "Invalid boot registration", "{0}", "Bootstrap", DiagnosticSeverity.Error, true);
         public void Initialize(GeneratorInitializationContext context) { }
         public void Execute(GeneratorExecutionContext context) {
             var compilation = context.Compilation;
-            var bootStep = compilation.GetTypeByMetadataName("RiseOn.Bootstrapper.BootStep");
+            var bootStep = compilation.GetTypeByMetadataName("RiseOn.Bootstrap.BootStep");
             if (bootStep == null) return;
-            var bootDeclaration = compilation.GetTypeByMetadataName("RiseOn.Bootstrapper.BootDeclaration");
-            var editorBootStep = compilation.GetTypeByMetadataName("RiseOn.Bootstrapper.Editor.IBootStepEditor");
+            var bootDeclaration = compilation.GetTypeByMetadataName("RiseOn.Bootstrap.BootDeclaration");
+            var editorBootStep = compilation.GetTypeByMetadataName("RiseOn.Bootstrap.Editor.IBootStepEditor");
             var types = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
             var stages = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
             foreach (var tree in compilation.SyntaxTrees) {
@@ -56,13 +56,13 @@ namespace RiseOn.Bootstrapper.Generator {
                     } else factory = "new " + name + "()";
                 } else { Error(type, "Expose an accessible static object of this concrete type, or an accessible parameterless constructor."); continue; }
                 var id = Quote(compilation.AssemblyName + ":" + type.ToDisplayString());
-                registrations.Add(step ? "global::RiseOn.Bootstrapper.BootCatalog.Register(" + id + ", () => " + factory + ", editor);" : "if (editor) global::RiseOn.Bootstrapper.Editor.BootEditorCatalog.Register(" + factory + ");");
+                registrations.Add(step ? "global::RiseOn.Bootstrap.BootCatalog.Register(" + id + ", () => " + factory + ", editor);" : "if (editor) global::RiseOn.Bootstrap.Editor.BootEditorCatalog.Register(" + factory + ");");
             }
             foreach (var stage in stages.OrderBy(x => x.ToDisplayString(), StringComparer.Ordinal)) {
                 var members = stage.GetMembers().OfType<IFieldSymbol>().Where(x => x.HasConstantValue).ToArray();
                 var name = stage.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
                 if (stage.TypeKind is not TypeKind.Enum || !Accessible(stage) || members.Length is 0) { Error(stage, "Stage metadata requires an accessible, nonempty enum."); continue; }
-                stageRegistrations.Add("global::RiseOn.Bootstrapper.BootCatalog.RegisterStages(new " + name + "[] { " + string.Join(", ", members.Select(x => name + "." + x.Name)) + " }, new string[] { " + string.Join(", ", members.Select(x => Quote(x.Name))) + " });");
+                stageRegistrations.Add("global::RiseOn.Bootstrap.BootCatalog.RegisterStages(new " + name + "[] { " + string.Join(", ", members.Select(x => name + "." + x.Name)) + " }, new string[] { " + string.Join(", ", members.Select(x => Quote(x.Name))) + " });");
             }
             if (registrations.Count is 0 && stageRegistrations.Count is 0) return;
             var test = compilation.ReferencedAssemblyNames.Any(x => x.Name is "UnityEngine.TestRunner");
@@ -70,7 +70,7 @@ namespace RiseOn.Bootstrapper.Generator {
             var alwaysLink = compilation.GetTypeByMetadataName("UnityEngine.Scripting.AlwaysLinkAssemblyAttribute");
             if ((!test || stageRegistrations.Count > 0) && !compilation.Assembly.GetAttributes().Any(x => SymbolEqualityComparer.Default.Equals(x.AttributeClass, alwaysLink)))
                 source.AppendLine("[assembly: global::UnityEngine.Scripting.AlwaysLinkAssembly]");
-            source.AppendLine("namespace RiseOn.Bootstrapper.Generated { internal static class Catalog {");
+            source.AppendLine("namespace RiseOn.Bootstrap.Generated { internal static class Catalog {");
             foreach (var field in fields) source.AppendLine(field);
             source.AppendLine("private static void Register(bool editor) {");
             foreach (var registration in registrations) source.AppendLine(registration);
@@ -90,7 +90,7 @@ namespace RiseOn.Bootstrapper.Generator {
                 source.AppendLine("} }");
             }
             source.AppendLine("}");
-            context.AddSource("RiseOn.Bootstrapper.Catalog.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
+            context.AddSource("RiseOn.Bootstrap.Catalog.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
 
             void Error(ISymbol symbol, string message) { context.ReportDiagnostic(Diagnostic.Create(invalid, symbol.Locations.FirstOrDefault(), symbol.ToDisplayString() + ": " + message)); }
         }

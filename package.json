@@ -1,15 +1,15 @@
 {
-  "name": "com.riseon.bootstrapper",
-  "version": "4.0.3",
-  "displayName": "RiseOn Bootstrapper",
-  "description": "Typed application boot steps, recovery, and loading progress for Unity",
+  "name": "com.riseon.bootstrap",
+  "version": "5.0.0",
+  "displayName": "RiseOn Bootstrap",
+  "description": "Typed application boot steps, recovery, and loading progress for Unity.",
   "unity": "6000.3",
-  "documentationUrl": "https://github.com/riseongamestudio/Bootstrapper/blob/v4.0.3/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/Bootstrap/blob/v5.0.0/README.md",
   "author": {
     "name": "RiseOn"
   },
   "dependencies": {
-    "com.riseon.utils": "6.1.3",
+    "com.riseon.core": "7.0.0",
     "com.unity.ugui": "2.0.0",
     "com.unity.modules.androidjni": "1.0.0",
     "com.unity.modules.imgui": "1.0.0",
@@ -18,12 +18,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/riseongamestudio/Bootstrapper.git"
+    "url": "https://github.com/riseongamestudio/Bootstrap.git"
   },
   "keywords": [
     "bootstrap",
     "initialization",
-    "loading",
     "recovery"
   ]
 }

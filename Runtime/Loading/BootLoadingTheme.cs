@@ -1,7 +1,7 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     [RequireComponent(typeof(BootLoadingView))]
     public class BootLoadingTheme : MonoBehaviour {
         private bool? dark;

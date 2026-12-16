@@ -1,0 +1,16 @@
+{
+  "name": "RiseOn.Bootstrap.Decisions.Android",
+  "rootNamespace": "RiseOn.Bootstrap.Decisions.Android",
+  "references": [
+    "RiseOn.Bootstrap",
+    "RiseOn.Bootstrap.Decisions"
+  ],
+  "includePlatforms": [
+    "Android",
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "autoReferenced": true
+}

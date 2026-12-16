@@ -3,7 +3,7 @@
 Maintainers use `trace_unity.py` when they need to check startups, lost IPC with UPM, or processes exiting before reporting. Runs on a separate copy with dependencies installed; UPM checkout transmission has `tools/hiddendesk/UnityLifetime.cs` , `tools/riseon/unity_process.py` , `tools/riseon/dotnet_process.py` and `tests/tooling_test_support.py` . Receipt saves the actual launcher and tracer hashes. The script does not automatically load or change the tooling version.
 
  ```powershell
-python -I tools/acceptance~/trace_unity.py --unity 'C:/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Unity.exe' --project D:/Temp/bootstrapper-check --tooling D:/Unity/Projects/UPM --output D:/Temp/bootstrapper-evidence/edit-001 --timeout 1200 -- -runTests -testPlatform EditMode -testFilter RiseOn.Bootstrapper.Tests -testResults D:/Temp/bootstrapper-evidence/edit-001/tests.xml
+python -I tools/acceptance~/trace_unity.py --unity 'C:/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Unity.exe' --project D:/Temp/bootstrapper-check --tooling D:/Unity/Projects/UPM --output D:/Temp/bootstrapper-evidence/edit-001 --timeout 1200 -- -runTests -testPlatform EditMode -testFilter RiseOn.Bootstrap.Tests -testResults D:/Temp/bootstrapper-evidence/edit-001/tests.xml
 ``` 
 
 Each pass must have a new output directory. Runner sets `-batchmode -force-d3d11 -debugCodeOptimization -job-worker-count 2` , private hidden desktop and timeout; The arguments after `--` are what Unity does.  `-runTests` requires `-testResults` as the new XML path; The result must contain a Passed pass with test. Do not run two Unity simultaneously on the same project. The person checking both errors and missing reports; Do not use a green turn instead of diagnosing an error turn.

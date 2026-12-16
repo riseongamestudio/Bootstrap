@@ -1,6 +1,6 @@
 ﻿using System.Threading.Tasks;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     public sealed class BootRun {
         private readonly BootSession session;
         public BootProfileId Profile { get; }

@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     public static class AddressablesSdk {
         public static InitializeStep Boot { get; } = new();
         public enum Stage { Initialize }

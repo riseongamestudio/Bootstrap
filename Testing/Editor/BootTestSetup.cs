@@ -5,17 +5,17 @@ using UnityEditor.TestTools.TestRunner.Api;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace RiseOn.Bootstrapper.Testing {
+namespace RiseOn.Bootstrap.Testing {
     public sealed class BootTestSetup : IPrebuildSetup, IPostBuildCleanup {
-        private const string Key = "RiseOn.Bootstrapper.TestRun";
-        private const string Marker = "Assets/RiseOn/Bootstrapper/Resources/RiseOnBootstrapperTestRun.txt";
+        private const string Key = "RiseOn.Bootstrap.TestRun";
+        private const string Marker = "Assets/RiseOn/Bootstrap/Resources/RiseOnBootstrapperTestRun.txt";
         public void Setup() {
             SessionState.SetBool(Key, true);
-            if (File.Exists(Marker) && File.ReadAllText(Marker) is not "Bootstrapper isolated test run") throw new InvalidOperationException("A Bootstrapper test marker already exists; clean the previous test run first.");
-            Directory.CreateDirectory("Assets/RiseOn/Bootstrapper/Resources");
-            File.WriteAllText(Marker, "Bootstrapper isolated test run");
+            if (File.Exists(Marker) && File.ReadAllText(Marker) is not "Bootstrap isolated test run") throw new InvalidOperationException("A Bootstrap test marker already exists; clean the previous test run first.");
+            Directory.CreateDirectory("Assets/RiseOn/Bootstrap/Resources");
+            File.WriteAllText(Marker, "Bootstrap isolated test run");
             AssetDatabase.ImportAsset(Marker, ImportAssetOptions.ForceSynchronousImport);
-            BootSdk.testMarker = () => SessionState.GetBool(Key, false);
+            BootstrapSdk.testMarker = () => SessionState.GetBool(Key, false);
         }
         public void Cleanup() { Clean(); }
         internal static void Clean() {
@@ -24,7 +24,7 @@ namespace RiseOn.Bootstrapper.Testing {
         }
         [InitializeOnLoadMethod]
         private static void Install() {
-            BootSdk.testMarker = () => SessionState.GetBool(Key, false);
+            BootstrapSdk.testMarker = () => SessionState.GetBool(Key, false);
             var api = ScriptableObject.CreateInstance<TestRunnerApi>();
             api.RegisterCallbacks(new Callbacks());
             EditorApplication.quitting += Clean;

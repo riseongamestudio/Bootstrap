@@ -1,0 +1,17 @@
+{
+  "name": "RiseOn.Bootstrap.Testing",
+  "rootNamespace": "RiseOn.Bootstrap.Testing",
+  "references": [
+    "RiseOn.Bootstrap"
+  ],
+  "includePlatforms": [],
+  "defineConstraints": [
+    "ODIN_INSPECTOR",
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "autoReferenced": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "RiseOn.Bootstrap.CommonSteps",
+  "rootNamespace": "RiseOn.Bootstrap.CommonSteps",
+  "references": [
+    "RiseOn.Bootstrap",
+    "RiseOn.Bootstrap.Loading"
+  ],
+  "includePlatforms": [],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "versionDefines": [],
+  "autoReferenced": true
+}

@@ -6,8 +6,8 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine.TestTools;
 
-namespace RiseOn.Bootstrapper.Tests {
-    [PrebuildSetup("RiseOn.Bootstrapper.Testing.BootTestSetup")]
+namespace RiseOn.Bootstrap.Tests {
+    [PrebuildSetup("RiseOn.Bootstrap.Testing.BootTestSetup")]
     public class BootActivationTests {
         internal enum Stage { Initialize }
         internal sealed class Service : BootStep {
@@ -18,7 +18,7 @@ namespace RiseOn.Bootstrapper.Tests {
         }
         [UnityTest] public IEnumerator StartReturnsOneRunRejectsOtherProfilesAndSurvivesSceneChanges() {
             var catalog = BootCatalog.runtime.Values.ToArray();
-            BootSdk.Reset();
+            BootstrapSdk.Reset();
             var settings = BootSettings.Current;
             var original = settings.profiles.ToArray();
             var service = new Service();
@@ -26,36 +26,36 @@ namespace RiseOn.Bootstrapper.Tests {
             settings.profiles.Clear(); settings.profiles.Add(first); settings.profiles.Add(other);
             BootCatalog.RegisterStages(new[] { Stage.Initialize }, new[] { "Initialize" });
             BootCatalog.Register("ActivationTest:Service", () => service, false);
-            Assert.Throws<InvalidOperationException>(() => BootSdk.Start(BootProfileId.Default));
-            BootSdk.CatalogReady();
+            Assert.Throws<InvalidOperationException>(() => BootstrapSdk.Start(BootProfileId.Default));
+            BootstrapSdk.CatalogReady();
             try {
-                Assert.Throws<InvalidOperationException>(() => _ = BootSdk.Completed);
-                Assert.Throws<InvalidOperationException>(() => BootSdk.Start(new BootProfileId("99999999999999999999999999999999")));
-                Assert.That(BootSdk.Snapshot, Is.Null);
+                Assert.Throws<InvalidOperationException>(() => _ = BootstrapSdk.Completed);
+                Assert.Throws<InvalidOperationException>(() => BootstrapSdk.Start(new BootProfileId("99999999999999999999999999999999")));
+                Assert.That(BootstrapSdk.Snapshot, Is.Null);
                 var wrongThread = Task.Run(() => {
-                    try { BootSdk.Start(BootProfileId.Default); return (Exception)null; }
+                    try { BootstrapSdk.Start(BootProfileId.Default); return (Exception)null; }
                     catch (Exception error) { return error; }
                 }).GetAwaiter().GetResult();
                 Assert.That(wrongThread, Is.TypeOf<InvalidOperationException>());
                 Assert.That(wrongThread.Message, Does.Contain("main thread"));
-                var run = BootSdk.Start(BootProfileId.Default);
-                Assert.That(BootSdk.Start(BootProfileId.Default), Is.SameAs(run));
-                Assert.That(BootSdk.Completed, Is.SameAs(run.Completed));
-                Assert.Throws<InvalidOperationException>(() => BootSdk.Start(new BootProfileId(other.id)));
+                var run = BootstrapSdk.Start(BootProfileId.Default);
+                Assert.That(BootstrapSdk.Start(BootProfileId.Default), Is.SameAs(run));
+                Assert.That(BootstrapSdk.Completed, Is.SameAs(run.Completed));
+                Assert.Throws<InvalidOperationException>(() => BootstrapSdk.Start(new BootProfileId(other.id)));
                 var scene = UnityEngine.SceneManagement.SceneManager.CreateScene("Activation additive");
                 for (var i = 0; i < 30 && !run.Completed.IsCompleted; i++) yield return null;
                 Assert.That(run.Completed.IsCompletedSuccessfully, Is.True);
                 Assert.That(service.calls, Is.EqualTo(1));
-                Assert.That(BootSdk.LoopCount(), Is.EqualTo(1));
+                Assert.That(BootstrapSdk.LoopCount(), Is.EqualTo(1));
                 Assert.That(run.Report.Profile, Is.EqualTo(BootProfileId.Default));
                 yield return UnityEngine.SceneManagement.SceneManager.UnloadSceneAsync(scene);
-                BootSdk.Stop();
-                Assert.That(BootSdk.Start(BootProfileId.Default), Is.SameAs(run));
+                BootstrapSdk.Stop();
+                Assert.That(BootstrapSdk.Start(BootProfileId.Default), Is.SameAs(run));
             } finally {
                 settings.profiles.Clear(); settings.profiles.AddRange(original);
-                BootSdk.Reset();
+                BootstrapSdk.Reset();
                 foreach (var entry in catalog) BootCatalog.Register(entry.id, entry.factory, false);
-                BootSdk.CatalogReady();
+                BootstrapSdk.CatalogReady();
             }
         }
     }

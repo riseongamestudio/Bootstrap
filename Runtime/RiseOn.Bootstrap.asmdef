@@ -1,0 +1,11 @@
+{
+  "name": "RiseOn.Bootstrap",
+  "rootNamespace": "RiseOn.Bootstrap",
+  "references": [],
+  "includePlatforms": [],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "versionDefines": [],
+  "autoReferenced": true
+}

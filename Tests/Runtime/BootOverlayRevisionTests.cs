@@ -4,14 +4,14 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
-using RiseOn.Bootstrapper.Testing;
+using RiseOn.Bootstrap.Testing;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
-namespace RiseOn.Bootstrapper.Tests {
-    [PrebuildSetup("RiseOn.Bootstrapper.Testing.BootTestSetup")]
+namespace RiseOn.Bootstrap.Tests {
+    [PrebuildSetup("RiseOn.Bootstrap.Testing.BootTestSetup")]
     public class BootOverlayRevisionTests {
         internal enum Stage { Run }
         internal class FirstStep : BootStep {
@@ -51,13 +51,13 @@ namespace RiseOn.Bootstrapper.Tests {
             replacement.Cancel();
             for (var i = 0; i < 3; i++) yield return null;
             Assert.That(EventSystem.current, Is.Null);
-            Assert.That(GameObject.Find("Bootstrapper dialog input"), Is.Null);
+            Assert.That(GameObject.Find("Bootstrap dialog input"), Is.Null);
         }
 
         [UnityTearDown] public IEnumerator Cleanup() {
             // Let cancellation callbacks run before removing a failed test's objects.
             yield return null;
-            foreach (var root in Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None).Where(x => x.name is "Bootstrapper Native dialog (Editor)" or "Bootstrapper dialog input" or "Scene dialog input")) Object.Destroy(root);
+            foreach (var root in Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None).Where(x => x.name is "Bootstrap Native dialog (Editor)" or "Bootstrap dialog input" or "Scene dialog input")) Object.Destroy(root);
             yield return null;
         }
 
@@ -73,20 +73,20 @@ namespace RiseOn.Bootstrapper.Tests {
             var second = new SecondStep { result = gate.Task };
             using var run = new BootHarness(new Window(), first, second);
             run.Start(); run.Tick();
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrapper .* OverlayTest/Shared"));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* OverlayTest/Shared"));
             run.Tick();
             for (var i = 0; i < 3; i++) yield return null;
             var old = run.Snapshot.Decision;
             var input = EventSystem.current;
             Assert.That(input, sceneInput ? Is.Not.Null : Is.Null);
             gate.SetResult(failure);
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrapper .* OverlayTest/Shared"));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* OverlayTest/Shared"));
             run.Tick();
             Assert.That(run.Snapshot.Decision.Revision, Is.GreaterThan(old.Revision));
             Assert.That(run.Snapshot.Decision.AffectedSteps.Count, Is.EqualTo(2));
             Assert.That(run.Answer(old, BootAction.Retry), Is.False);
             for (var i = 0; i < 4; i++) yield return null;
-            Assert.That(Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None).Count(x => x.name is "Bootstrapper Native dialog (Editor)"), Is.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None).Count(x => x.name is "Bootstrap Native dialog (Editor)"), Is.EqualTo(1));
             Assert.That(EventSystem.current, Is.SameAs(input), "Replacement must retain the input it borrowed.");
             Assert.That(Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None).Length, Is.EqualTo(sceneInput ? 1 : 0));
             first.result = second.result = Task.FromResult(BootResult.Succeeded());
@@ -97,13 +97,13 @@ namespace RiseOn.Bootstrapper.Tests {
             Assert.That(first.runs, Is.EqualTo(2));
             Assert.That(second.runs, Is.EqualTo(2));
             for (var i = 0; i < 3; i++) yield return null;
-            Assert.That(GameObject.Find("Bootstrapper Native dialog (Editor)"), Is.Null);
-            Assert.That(GameObject.Find("Bootstrapper dialog input"), Is.Null);
+            Assert.That(GameObject.Find("Bootstrap Native dialog (Editor)"), Is.Null);
+            Assert.That(GameObject.Find("Bootstrap dialog input"), Is.Null);
             Assert.That(EventSystem.current, sceneInput ? Is.SameAs(input) : Is.Null);
         }
 
         private static void Submit() {
-            var root = GameObject.Find("Bootstrapper Native dialog (Editor)");
+            var root = GameObject.Find("Bootstrap Native dialog (Editor)");
             var button = root.GetComponent<UIDocument>().rootVisualElement.Q<Button>();
             Assert.That(button, Is.Not.Null);
             button.Focus();

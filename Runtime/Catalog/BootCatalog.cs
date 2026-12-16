@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     internal sealed class BootStageDefinition {
         internal readonly Type type;
         internal readonly long value;
@@ -10,7 +10,7 @@ namespace RiseOn.Bootstrapper {
         internal BootStageDefinition(Type type, long value, string key) { this.type = type; this.value = value; Key = key; }
     }
 
-    /// <summary>Registration emitted by the Bootstrapper generator. Application code uses SDK step objects.</summary>
+    /// <summary>Registration emitted by the Bootstrap generator. Application code uses SDK step objects.</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static class BootCatalog {
         internal sealed class Entry {

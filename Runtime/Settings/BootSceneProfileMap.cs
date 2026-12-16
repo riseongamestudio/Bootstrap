@@ -1,6 +1,6 @@
 ﻿using UnityEngine;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     // Added only to the first built scene; authored scenes and settings are never rewritten.
     internal sealed class BootSceneProfileMap : MonoBehaviour {
         [SerializeField] internal int[] indices;

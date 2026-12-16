@@ -5,7 +5,7 @@ using LitMotion;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     [RequireComponent(typeof(CanvasGroup))]
     public class BootLoadingView : MonoBehaviour {
         [SerializeField] protected Image progress;
@@ -36,7 +36,7 @@ namespace RiseOn.Bootstrapper {
             percent = labels.FirstOrDefault(x => x.name is "Percent");
             progress = GetComponentsInChildren<Image>(true).FirstOrDefault(x => x.type is Image.Type.Filled);
         }
-        protected virtual void Update() { Render(BootSdk.Snapshot, Time.unscaledDeltaTime); }
+        protected virtual void Update() { Render(BootstrapSdk.Snapshot, Time.unscaledDeltaTime); }
         protected virtual void OnDestroy() { if (fade.IsActive()) fade.Cancel(); }
         protected virtual void Render(BootSnapshot snapshot, float delta) {
             if (snapshot == null) return;

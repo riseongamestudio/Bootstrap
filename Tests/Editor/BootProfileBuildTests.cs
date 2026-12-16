@@ -1,9 +1,9 @@
 ﻿using System.Linq;
 using NUnit.Framework;
-using RiseOn.Bootstrapper.Editor;
+using RiseOn.Bootstrap.Editor;
 using UnityEditor.Build;
 
-namespace RiseOn.Bootstrapper.Tests {
+namespace RiseOn.Bootstrap.Tests {
     public class BootProfileBuildTests {
         [Test] public void EmptyBuildCannotProduceAnInitialSceneMapping() {
             Assert.Throws<BuildFailedException>(() => BootProfileBuild.Prepare(System.Array.Empty<string>()));

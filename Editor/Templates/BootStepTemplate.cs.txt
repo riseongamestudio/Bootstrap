@@ -1,24 +1,20 @@
-using System.Threading;
-using System.Threading.Tasks;
-using RiseOn.Bootstrapper;
-using UnityEngine;
-
-public static class #SCRIPTNAME#Sdk {
-    public static #SCRIPTNAME# Boot { get; } = new();
+// Verbatim identifiers preserve contextual names; global qualification prevents type/member shadowing.
+public static class @#SCRIPTNAME#Sdk {
+    public static global::@#SCRIPTNAME# Boot { get; } = new();
 }
 
-public enum #SCRIPTNAME#Stage { Initialize }
+public enum @#SCRIPTNAME#Stage { Initialize }
 
-public class #SCRIPTNAME# : BootStep {
-    public override BootStepSettings CreateDefaults() {
-        var settings = new BootStepSettings { Enabled = false };
-        settings.Stages.Add(new(nameof(#SCRIPTNAME#Stage.Initialize), "Preparing content"));
+public class @#SCRIPTNAME# : global::RiseOn.Bootstrap.BootStep {
+    public override global::RiseOn.Bootstrap.BootStepSettings CreateDefaults() {
+        global::RiseOn.Bootstrap.BootStepSettings settings = new() { Enabled = false };
+        settings.Stages.Add(new(nameof(global::@#SCRIPTNAME#Stage.Initialize), "Preparing content"));
         return settings;
     }
-    public override void Declare(BootDeclaration declaration) { declaration.Stages<#SCRIPTNAME#Stage>(); }
-    public override Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
-        context.Begin(#SCRIPTNAME#Stage.Initialize);
+    public override void Declare(global::RiseOn.Bootstrap.BootDeclaration declaration) { declaration.Stages<global::@#SCRIPTNAME#Stage>(); }
+    public override global::System.Threading.Tasks.Task<global::RiseOn.Bootstrap.BootResult> ExecuteAsync(global::RiseOn.Bootstrap.BootContext context, global::System.Threading.CancellationToken token) {
+        context.Begin(global::@#SCRIPTNAME#Stage.Initialize);
         token.ThrowIfCancellationRequested();
-        throw new System.NotImplementedException("Implement this startup step before enabling it.");
+        throw new global::System.NotImplementedException("Implement this startup step before enabling it.");
     }
 }

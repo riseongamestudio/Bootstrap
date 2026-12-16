@@ -1,0 +1,27 @@
+{
+  "name": "RiseOn.Bootstrap.Editor.Tests",
+  "rootNamespace": "RiseOn.Bootstrap.Editor.Tests",
+  "references": [
+    "RiseOn.Core.Editor",
+    "RiseOn.Bootstrap",
+    "RiseOn.Bootstrap.Editor",
+    "RiseOn.Bootstrap.CommonSteps",
+    "RiseOn.Bootstrap.Loading",
+    "RiseOn.Bootstrap.Testing",
+    "RiseOn.Bootstrap.Testing.Editor",
+    "RiseOn.Bootstrap.Decisions",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR",
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "autoReferenced": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

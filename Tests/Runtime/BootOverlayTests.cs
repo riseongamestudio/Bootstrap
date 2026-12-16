@@ -7,8 +7,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
-namespace RiseOn.Bootstrapper.Tests {
-    [PrebuildSetup("RiseOn.Bootstrapper.Testing.BootTestSetup")]
+namespace RiseOn.Bootstrap.Tests {
+    [PrebuildSetup("RiseOn.Bootstrap.Testing.BootTestSetup")]
     public class BootOverlayTests {
         [UnityTest] public IEnumerator AndroidLight() { return Check(false, false); }
         [UnityTest] public IEnumerator AndroidDark() { return Check(false, true); }
@@ -24,7 +24,7 @@ namespace RiseOn.Bootstrapper.Tests {
             while (!task.IsCompleted && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
             yield return null;
             Assert.That(task.IsCanceled, Is.True);
-            Assert.That(GameObject.Find("Bootstrapper Native dialog (Editor)"), Is.Null);
+            Assert.That(GameObject.Find("Bootstrap Native dialog (Editor)"), Is.Null);
             Assert.That(EventSystem.current, Is.Null);
         }
 
@@ -37,7 +37,7 @@ namespace RiseOn.Bootstrapper.Tests {
                 var dark = false;
                 var task = BootEditorOverlay.Show(Request(), cancel.Token, false, () => dark);
                 yield return null;
-                var document = GameObject.Find("Bootstrapper Native dialog (Editor)").GetComponent<UIDocument>();
+                var document = GameObject.Find("Bootstrap Native dialog (Editor)").GetComponent<UIDocument>();
                 Assert.That(document.panelSettings.sortingOrder, Is.EqualTo(31421));
                 Assert.That(document.rootVisualElement.ClassListContains("boot-light"), Is.True);
                 dark = true;
@@ -57,7 +57,7 @@ namespace RiseOn.Bootstrapper.Tests {
             try {
                 var task = BootEditorOverlay.Show(Request(), cancel.Token, ios, () => dark);
                 for (var i = 0; i < 3; i++) yield return null;
-                var root = GameObject.Find("Bootstrapper Native dialog (Editor)");
+                var root = GameObject.Find("Bootstrap Native dialog (Editor)");
                 Assert.That(root, Is.Not.Null);
                 Assert.That(root.GetComponent<Canvas>(), Is.Null);
                 Assert.That(EventSystem.current, Is.Null);
@@ -77,7 +77,7 @@ namespace RiseOn.Bootstrapper.Tests {
                 Assert.That(task.IsCompletedSuccessfully, Is.True);
                 Assert.That(task.Result, Is.EqualTo(BootAction.Retry));
                 yield return null;
-                Assert.That(GameObject.Find("Bootstrapper Native dialog (Editor)"), Is.Null);
+                Assert.That(GameObject.Find("Bootstrap Native dialog (Editor)"), Is.Null);
             } finally { cancel.Cancel(); Time.timeScale = oldScale; }
         }
         private static BootDecisionRequest Request() {

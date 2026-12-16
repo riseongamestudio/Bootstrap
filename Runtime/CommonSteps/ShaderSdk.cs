@@ -3,7 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     public static class ShaderSdk {
         public static WarmupStep Boot { get; } = new();
         public enum Stage { Warmup }

@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     internal sealed class PrefabBootWindow : IBootDecisionWindow, IDisposable {
         private readonly BootDecisionView prefab;
         private readonly int sortingOrder;
@@ -13,19 +13,19 @@ namespace RiseOn.Bootstrapper {
         public async Task<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) {
             using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token, lifetime.Token);
             cancel.Token.ThrowIfCancellationRequested();
-            var host = new GameObject("Bootstrapper Decision View");
+            var host = new GameObject("Bootstrap Decision View");
             host.SetActive(false);
             UnityEngine.Object.DontDestroyOnLoad(host);
             PanelSettings panel = null;
             try {
                 var view = UnityEngine.Object.Instantiate(prefab, host.transform);
                 var document = view.Document;
-                if (document.panelSettings == null) throw new InvalidOperationException("Decision View Prefab requires PanelSettings.");
+                if (document.panelSettings == null) throw new InvalidOperationException("Decision View Custom requires PanelSettings.");
                 panel = UnityEngine.Object.Instantiate(document.panelSettings);
                 panel.sortingOrder = sortingOrder;
                 document.panelSettings = panel;
                 host.SetActive(true);
-                var pending = view.ShowAsync(request, cancel.Token) ?? throw new InvalidOperationException("Decision View Prefab returned no task.");
+                var pending = view.ShowAsync(request, cancel.Token) ?? throw new InvalidOperationException("Decision View Custom returned no task.");
                 var canceled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 using var registration = cancel.Token.Register(() => canceled.TrySetResult(true));
                 if (await Task.WhenAny(pending, canceled.Task) != pending) {

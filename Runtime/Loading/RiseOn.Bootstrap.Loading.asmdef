@@ -1,0 +1,15 @@
+{
+  "name": "RiseOn.Bootstrap.Loading",
+  "rootNamespace": "RiseOn.Bootstrap.Loading",
+  "references": [
+    "RiseOn.Bootstrap",
+    "UnityEngine.UI",
+    "LitMotion"
+  ],
+  "includePlatforms": [],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "versionDefines": [],
+  "autoReferenced": true
+}

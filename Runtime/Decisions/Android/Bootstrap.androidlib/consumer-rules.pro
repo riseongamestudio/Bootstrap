@@ -1,0 +1,2 @@
+-keep class com.riseon.bootstrap.Decision { *; }
+-keep interface com.riseon.bootstrap.Decision$Callback { *; }

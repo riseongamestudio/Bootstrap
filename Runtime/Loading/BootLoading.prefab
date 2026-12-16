@@ -441,7 +441,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 874177d5879718648aa2145ee5145917, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: RiseOn.Bootstrapper.Loading::RiseOn.Bootstrapper.BootLoadingView
+  m_EditorClassIdentifier: RiseOn.Bootstrap.Loading::RiseOn.Bootstrap.BootLoadingView
   progress: {fileID: 3695168486938458727}
   stage: {fileID: 1039466349601258924}
   percent: {fileID: 2737879016845381070}

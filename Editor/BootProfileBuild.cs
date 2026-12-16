@@ -6,7 +6,7 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace RiseOn.Bootstrapper.Editor {
+namespace RiseOn.Bootstrap.Editor {
     internal sealed class BootProfileBuild : BuildPlayerProcessor, IProcessSceneWithReport {
         private static string firstScene;
         private static int[] indices;
@@ -14,11 +14,11 @@ namespace RiseOn.Bootstrapper.Editor {
         public override int callbackOrder => 0;
         public override void PrepareForBuild(BuildPlayerContext context) { Prepare(context.BuildPlayerOptions.scenes); }
         internal static void Prepare(string[] scenes) {
-            if (scenes.Length is 0) throw new BuildFailedException("Bootstrapper requires an initial build scene.");
+            if (scenes.Length is 0) throw new BuildFailedException("Bootstrap requires an initial build scene.");
             firstScene = scenes[0];
             var bindings = BootSettings.Current.scenes;
             indices = bindings.Select(binding => Array.IndexOf(scenes, AssetDatabase.GUIDToAssetPath(binding.sceneGuid))).ToArray();
-            if (indices.Any(index => index < 0)) throw new BuildFailedException("Bootstrapper: every bound scene must exist in the actual build scene list. Include the scene or remove its binding.");
+            if (indices.Any(index => index < 0)) throw new BuildFailedException("Bootstrap: every bound scene must exist in the actual build scene list. Include the scene or remove its binding.");
             profiles = bindings.Select(binding => binding.profile).ToArray();
         }
         public void OnProcessScene(UnityEngine.SceneManagement.Scene scene, BuildReport report) {

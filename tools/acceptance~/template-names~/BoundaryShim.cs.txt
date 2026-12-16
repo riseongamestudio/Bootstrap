@@ -1,0 +1,75 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Text.Json;
+namespace UnityEngine {
+    public static class Application { public static string dataPath; }
+    public static class JsonUtility {
+        public static string ToJson(object value) => JsonSerializer.Serialize(value, value.GetType(), new JsonSerializerOptions { IncludeFields = true });
+    }
+}
+namespace UnityEditor {
+    public sealed class MonoScript { }
+    public static partial class AssetDatabase {
+        public static HashSet<string> ImportedPaths = new(StringComparer.Ordinal);
+        public static object LoadMainAssetAtPath(string path) {
+            var full = path.StartsWith("Assets/", StringComparison.Ordinal) ? Path.Combine(UnityEngine.Application.dataPath,path.Substring(7)) : Path.GetFullPath(path);
+            return ImportedPaths.Contains(Path.GetFullPath(full)) ? (path.EndsWith(".cs",StringComparison.Ordinal) ? new MonoScript() : new object()) : null;
+        }
+    }
+}
+namespace UnityEditor.Compilation {
+    public enum AssembliesType { Editor, Player }
+    public sealed class Assembly { public string name = "Assembly-CSharp"; public string[] sourceFiles; public string[] defines; }
+    public enum AssemblyBuilderFlags { None = 0, EditorAssembly = 1 }
+    public sealed class AssemblyBuilder {
+        public AssemblyBuilderFlags flags;
+        public AssemblyBuilder(string path, string[] sources) { }
+        public string[] defaultReferences => Array.Empty<string>();
+        public string[] defaultDefines => flags == AssemblyBuilderFlags.EditorAssembly ? new[] { "UNITY_EDITOR" } : Array.Empty<string>();
+    }
+    public struct ResponseFileData { public string[] Defines, Errors; }
+    public static class CompilationPipeline {
+        public static Assembly[] Inputs = Array.Empty<Assembly>();
+        public static Assembly[] EditorInputs, PlayerInputs;
+        public static Dictionary<string, string> Owners = new(StringComparer.Ordinal);
+        public static string GetAssemblyDefinitionFilePathFromAssemblyName(string name) => null;
+        public static string[] GetResponseFileDefinesFromAssemblyName(string name) => null;
+        public static ResponseFileData ParseResponseFile(string relativePath,string projectDirectory,string[] systemReferenceDirectories) => new ResponseFileData { Defines=Array.Empty<string>(), Errors=Array.Empty<string>() };
+        public static Assembly[] GetAssemblies(AssembliesType type) => (type == AssembliesType.Editor ? EditorInputs : PlayerInputs) ?? Inputs;
+        public static string GetAssemblyNameFromScriptPath(string path) {
+            if (Path.IsPathRooted(path)) return null; // Native API accepts asset paths.
+            string full = null;
+            if (path.StartsWith("Assets/", StringComparison.Ordinal)) full = Path.Combine(UnityEngine.Application.dataPath, path.Substring(7));
+            foreach (var p in UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages()) {
+                var prefix = "Packages/" + p.name + "/";
+                if (path.StartsWith(prefix, StringComparison.Ordinal)) full = Path.Combine(p.resolvedPath, path.Substring(prefix.Length));
+            }
+            if (full == null) return null;
+            return Owners.TryGetValue(Path.GetFullPath(full), out var name) ? name : "Assembly-CSharp.dll";
+        }
+    }
+}
+namespace UnityEditor.PackageManager {
+    public enum PackageSource { Registry, BuiltIn, Embedded, Local, Git, LocalTarball }
+    public sealed class PackageInfo {
+        public string resolvedPath;
+        public string name;
+        public PackageSource source = PackageSource.Embedded;
+        public static string[] Roots = Array.Empty<string>();
+        public static PackageInfo[] GetAllRegisteredPackages() => Roots.Select(p => new PackageInfo { resolvedPath = p, name = Path.GetFileName(p.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) }).ToArray();
+        public static PackageInfo FindForAssetPath(string path) => GetAllRegisteredPackages().FirstOrDefault(p => path.StartsWith("Packages/" + p.name + "/", StringComparison.Ordinal));
+    }
+}
+namespace RiseOn.Core.Editor {
+    public static class UnityScriptingTools {
+        public static string Host;
+        public static (string Dotnet, string Compiler, string Framework) Resolve() {
+            var root = Path.GetDirectoryName(Host);
+            var sdk = Directory.GetDirectories(Path.Combine(root, "sdk")).OrderByDescending(p=>new Version(Path.GetFileName(p))).First();
+            var framework = Directory.GetDirectories(Path.Combine(root,"shared/Microsoft.NETCore.App")).OrderByDescending(p=>new Version(Path.GetFileName(p))).First();
+            return (Host, Path.Combine(sdk,"Roslyn/bincore"), framework);
+        }
+    }
+}

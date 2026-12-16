@@ -6,7 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     internal sealed class BootSession : IDisposable {
         internal sealed class Attempt {
             internal BootNode node;
@@ -213,7 +213,7 @@ namespace RiseOn.Bootstrapper {
             if (result.Valid) for (var i = 0; i < attempt.fractions.Length; i++) attempt.fractions[i] = 1;
             else {
                 attempt.root = result.Failure?.Group ?? attempt.node.id;
-                Debug.LogError($"Bootstrapper {attempt.node.id}, attempt {attempt.number}: {result.Failure?.Domain}/{result.Failure?.Code ?? result.Reason}");
+                Debug.LogError($"Bootstrap {attempt.node.id}, attempt {attempt.number}: {result.Failure?.Domain}/{result.Failure?.Code ?? result.Reason}");
             }
         }
         private void Reset(BootNode node, int number) {
@@ -231,11 +231,11 @@ namespace RiseOn.Bootstrapper {
                 if (task.Status is TaskStatus.RanToCompletion) Answer(decision, task.Result);
                 else if (!fallback) {
                     fallback = true; errors.Add("Custom decision window failed; retrying with Native.");
-                    Debug.LogError("Bootstrapper decision window failed; retrying with Native.");
+                    Debug.LogError("Bootstrap decision window failed; retrying with Native.");
                     OpenDecision(true);
                 } else {
                     errors.Add("Native decision window failed; request retained without selecting an action.");
-                    Debug.LogError("Bootstrapper Native decision window failed; request retained.");
+                    Debug.LogError("Bootstrap Native decision window failed; request retained.");
                 }
             }
             if (decision == null && !modalBusy) {
@@ -358,7 +358,7 @@ namespace RiseOn.Bootstrapper {
         }
         private void Summarize() {
             summarized = true;
-            Debug.Log($"Bootstrapper session {Id}: {SnapshotState()}, {current.Values.Count(x => x.result?.Valid is true)}/{current.Count} valid outcomes.");
+            Debug.Log($"Bootstrap session {Id}: {SnapshotState()}, {current.Values.Count(x => x.result?.Valid is true)}/{current.Count} valid outcomes.");
         }
     }
 }

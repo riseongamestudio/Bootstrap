@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "repository": "riseongamestudio/Bootstrapper",
+  "repository": "riseongamestudio/Bootstrap",
   "packages": [
     {
-      "name": "com.riseon.bootstrapper",
+      "name": "com.riseon.bootstrap",
       "path": ".",
-      "namespace": "RiseOn.Bootstrapper"
+      "namespace": "RiseOn.Bootstrap"
     }
   ]
 }

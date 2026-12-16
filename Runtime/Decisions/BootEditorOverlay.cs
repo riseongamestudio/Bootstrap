@@ -8,7 +8,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     internal static class BootEditorOverlay {
         internal static Task<BootAction> Show(BootDecisionRequest request, CancellationToken token) {
             return Show(request, token, EditorUserBuildSettings.activeBuildTarget is BuildTarget.iOS, () => EditorGUIUtility.isProSkin);
@@ -17,7 +17,7 @@ namespace RiseOn.Bootstrapper {
             token.ThrowIfCancellationRequested();
             var unityThread = SynchronizationContext.Current ?? throw new InvalidOperationException("Show a Boot decision on the Unity thread.");
             var ready = new TaskCompletionSource<BootAction>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var root = new GameObject("Bootstrapper Native dialog (Editor)");
+            var root = new GameObject("Bootstrap Native dialog (Editor)");
             UnityEngine.Object.DontDestroyOnLoad(root);
             var panel = ScriptableObject.CreateInstance<PanelSettings>();
             panel.sortingOrder = BootSettings.Session.decisionSortingOrder;
@@ -27,7 +27,7 @@ namespace RiseOn.Bootstrapper {
             panel.themeStyleSheet = Resources.Load<ThemeStyleSheet>("BootDecisionTheme");
             if (panel.themeStyleSheet == null) {
                 UnityEngine.Object.Destroy(root); UnityEngine.Object.Destroy(panel);
-                throw new InvalidOperationException("Bootstrapper's decision theme is missing.");
+                throw new InvalidOperationException("Bootstrap's decision theme is missing.");
             }
             var document = root.AddComponent<UIDocument>();
             document.panelSettings = panel;
@@ -113,7 +113,7 @@ namespace RiseOn.Bootstrapper {
                 var value = readDark();
                 if (dark == value) return;
                 dark = value;
-                RiseOn.Utils.UIToolkitTheme.Apply(overlay, value);
+                RiseOn.Core.UIToolkitTheme.Apply(overlay, value);
                 overlay.EnableInClassList("boot-dark", value);
                 overlay.EnableInClassList("boot-light", !value);
             }

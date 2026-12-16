@@ -1,0 +1,20 @@
+{
+  "name": "RiseOn.Bootstrap.Testing.Editor",
+  "rootNamespace": "RiseOn.Bootstrap.Testing.Editor",
+  "references": [
+    "RiseOn.Bootstrap",
+    "RiseOn.Bootstrap.Testing"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR",
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "autoReferenced": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}
