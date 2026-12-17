@@ -4,6 +4,8 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version accordi
 
 ## [Unreleased]
 
+## [6.0.1] - 2026-12-17
+
 - **Breaking:** Unity 6000.7.0f1 is now the minimum supported Editor version.
 
 ## [5.0.0] - 2026-12-16
@@ -110,4 +112,5 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version accordi
 - The prefab progress bar shows the correct amount of fill; Error group updates revision and recovery for all errors of the same root.
 - Undo/Redo refreshes plan/validation; error button leads to field, asset or Build Profile; The report has a general timeline and details for each attempt.
 - The test suite runs with both projects without settings and projects with settings; Avoid the wrong Reset callback when creating temporary settings.
+
 
