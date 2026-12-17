@@ -2,7 +2,10 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version according to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [6.0.2] - 2026-12-18
+
+- Remove the direct uGUI registry dependency; Bootstrap uses UI Toolkit and Unity built-in UI references.
+
 
 ## [6.0.1] - 2026-12-17
 
