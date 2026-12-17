@@ -14,24 +14,24 @@ Typed application startup steps with dependencies, readable state, loading progr
 
 ## Requirements
 
-- Unity 6000.3.
+- Unity 6000.7.0f1.
 - Licensed [Odin Inspector](https://odininspector.com).
 | Dependency | Exact version | Purpose |
 |---|---|---|
-| `com.riseon.core` | 7.0.0 | Shared Editor controls and runtime utilities |
-| `com.unity.ugui` | 2.0.0 | Loading prefab and progress images |
+| `com.riseon.core` | 8.0.0 | Shared Editor controls and runtime utilities |
+| `com.unity.ugui` | 2.7.0 | Loading prefab and progress images |
 | `com.annulusgames.lit-motion` | 2.0.2 | Loading-view motion |
 | `com.unity.modules.androidjni` | 1.0.0 | Android native decision bridge |
 | `com.unity.modules.imgui` | 1.0.0 | Project Settings authoring |
 | `com.unity.modules.uielements` | 1.0.0 | Decision UIDocument views |
 
-Addressables integration is optional and activates when `com.unity.addressables` 2.7.6 or newer is present. Bootstrap does not install Addressables. The licensed Odin Inspector plugin is required for Editor authoring.
+Addressables integration is optional and activates when `com.unity.addressables` 4.2.0 or newer is present. Bootstrap does not install Addressables. The licensed Odin Inspector plugin is required for Editor authoring.
 
 ## Installation
 
 <!-- riseon:self-install -->
 ```json
-{"dependencies":{"com.riseon.bootstrap":"5.0.0"}}
+{"dependencies":{"com.riseon.bootstrap":"6.0.0"}}
 ```
 <!-- /riseon:self-install -->
 

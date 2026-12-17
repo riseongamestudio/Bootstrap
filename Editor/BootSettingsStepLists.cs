@@ -17,12 +17,14 @@ namespace RiseOn.Bootstrap.Editor {
         private void DrawPredecessors(BootNode node, BootStepSettings settings) {
             var key = StepListKey(node, "After");
             var profile = Profile;
+            var revision = pickRevision;
             var choices = plan.nodes.Where(x => x != node && !node.dependencies.Contains(x))
                 .Select(x => new SearchChoice<string>(BootPageRules.Caption(x.step.Name), x.id)).ToArray();
             using var section = Section.Foldout(key, "After", "Additional predecessors. Required pack dependencies remain automatic.", buttons: 1, padded: false, showArrow: settings.After.Count > 0);
             Mark(node.id, "After");
             SectionRows.AddButton(section, 0, "predecessor", choices, id => {
-                if (!ReferenceEquals(active, this) || Profile != profile) return;
+                if (!ReferenceEquals(active, this) || revision != pickRevision || !GUI.enabled || Profile != profile || !plan.nodes.Contains(node)) return;
+                if (settings.After.Contains(id) || !plan.nodes.Any(item => item.id == id && item != node)) return;
                 ChangeStep(node, settings, () => settings.After.Add(id));
                 SessionState.SetBool(key, true);
             });
@@ -37,12 +39,14 @@ namespace RiseOn.Bootstrap.Editor {
         private void DrawStages(BootNode node, BootStepSettings settings) {
             var key = StepListKey(node, "Stages");
             var profile = Profile;
+            var revision = pickRevision;
             var missing = node.declaration.stages.Where(x => !settings.Stages.Any(s => s.Key == x.Key))
                 .Select(x => new SearchChoice<string>(ObjectNames.NicifyVariableName(x.Key), x.Key)).ToArray();
             using var section = Section.Foldout(key, "Stages", "Stage identities and execution order belong to the registering pack.", buttons: 1, padded: false, showArrow: settings.Stages.Count > 0, onFold: (open, all) => { if (all) foreach (var stage in settings.Stages) { SessionState.SetBool(key + "." + stage.Key, open); SessionState.SetBool(key + "." + stage.Key + ".Text", open); } });
             Mark(node.id, "Stages");
             SectionRows.AddButton(section, 0, "stage settings", missing, id => {
-                if (!ReferenceEquals(active, this) || Profile != profile) return;
+                if (!ReferenceEquals(active, this) || revision != pickRevision || !GUI.enabled || Profile != profile || !plan.nodes.Contains(node)) return;
+                if (settings.Stages.Any(stage => stage.Key == id) || !node.declaration.stages.Any(stage => stage.Key == id)) return;
                 ChangeStep(node, settings, () => settings.Stages.Add(new(id, ObjectNames.NicifyVariableName(id))));
                 SessionState.SetBool(key, true);
             });
@@ -91,7 +95,8 @@ namespace RiseOn.Bootstrap.Editor {
             using var section = Section.Foldout(key, "Recovery actions", "Actions the profile permits. The failed result still controls the available actions.", buttons: 1, padded: false,
                 showArrow: settings.Actions.Count > 0, onFold: (open, all) => { if (all) foreach (var action in settings.Actions) SessionState.SetBool(StepListKey(node, "Action." + action), open); });
             var missing = ((BootAction[])Enum.GetValues(typeof(BootAction))).Where(action => !settings.Actions.Contains(action)).Select(action => new SearchChoice<BootAction>(action.ToString(), action)).ToArray();
-            SectionRows.AddButton(section, 0, "recovery action", missing, action => { if (!ReferenceEquals(active, this) || !GUI.enabled || Profile != profile || settings.Actions.Contains(action)) return; ChangeStep(node, settings, () => settings.Actions.Add(action)); SessionState.SetBool(key, true); });
+            var revision = pickRevision;
+            SectionRows.AddButton(section, 0, "recovery action", missing, action => { if (!ReferenceEquals(active, this) || revision != pickRevision || !GUI.enabled || Profile != profile || !plan.nodes.Contains(node) || settings.Actions.Contains(action)) return; ChangeStep(node, settings, () => settings.Actions.Add(action)); SessionState.SetBool(key, true); });
             if (!section.Open) return;
             var actions = settings.Actions.ToArray();
             Rows(key).Draw(actions.Length, i => {

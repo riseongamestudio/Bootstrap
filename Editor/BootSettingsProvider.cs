@@ -20,6 +20,7 @@ namespace RiseOn.Bootstrap.Editor {
         private UnityEngine.UIElements.VisualElement root;
         private string selected;
         private static BootSettingsProvider active;
+        private int pickRevision;
         private static string pendingStep;
         private string focus;
         private bool navigate;
@@ -30,6 +31,7 @@ namespace RiseOn.Bootstrap.Editor {
         [MenuItem("RiseOn/Bootstrap", priority = 1000)]
         internal static void Open() { SettingsService.OpenProjectSettings(Path); }
         public override void OnActivate(string searchContext, UnityEngine.UIElements.VisualElement rootElement) {
+            pickRevision++;
             active = this;
             root = rootElement;
             Undo.undoRedoPerformed += Refresh;
@@ -39,6 +41,7 @@ namespace RiseOn.Bootstrap.Editor {
             if (pendingStep != null) { Select(pendingStep); pendingStep = null; }
         }
         public override void OnDeactivate() {
+            pickRevision++;
             try { Leave(EditorUtility.DisplayDialog); }
             catch (Exception error) { Debug.LogError("Bootstrap profile keys remain unapplied: " + error.Message); }
             if (ReferenceEquals(active, this)) active = null;
@@ -111,10 +114,10 @@ namespace RiseOn.Bootstrap.Editor {
                     Mark(null, nameof(BootSettings.loadingSortingOrder));
                     var loadingOrder = EditorGUI.IntField(FieldRect(new GUIContent("Loading sorting order", "Loading sorting order: default 10000, in the boot/cover band.")), settings.loadingSortingOrder);
                     if (loadingOrder != settings.loadingSortingOrder) Change(settings, () => settings.loadingSortingOrder = loadingOrder);
-                    Mark(null, nameof(BootSettings.shaders));
-                    DrawShaders(settings);
                 }
             }
+            Mark(null, nameof(BootSettings.shaders));
+            DrawShaders(settings);
             DrawRegisteredSteps();
             using (var section = Section.Foldout("Bootstrap.Report", "Latest run", "Includes unfinished attempts and background work.")) {
                 if (section.Open) {
@@ -242,7 +245,7 @@ namespace RiseOn.Bootstrap.Editor {
             foreach (BootAction action in Enum.GetValues(typeof(BootAction))) SessionState.SetBool(prefix + ".Action." + action, open);
         }
         private void DrawStep(BootNode node, double total) {
-                ScriptUtility.Field(new GUIContent("Source", node.step.Owner), node.step.GetType());
+                ScriptUtility.Field(new GUIContent("Script", node.step.Owner), node.step.GetType());
                 EditorGUILayout.LabelField("Owner", node.step.Owner, Section.CutLabel);
                 EditorGUILayout.LabelField("Ready order", (plan.nodes.IndexOf(node) + 1).ToString() + " · independent steps may overlap", Section.CutLabel);
                 if (Profile == null) return;
@@ -279,12 +282,24 @@ namespace RiseOn.Bootstrap.Editor {
                 foreach (var editor in BootEditorCatalog.editors.Where(x => x.Supports(node.step))) editor.Draw(node.step);
                 ChoiceFieldUtility.Value(new GUIContent("Editor simulation"), new[] { ("Normal", 0), ("Failure", 1), ("Slow", 2) }, EditorPrefs.GetInt("RiseOn.Bootstrap.Simulation." + node.id), value => EditorPrefs.SetInt("RiseOn.Bootstrap.Simulation." + node.id, value));
         }
+        private Func<bool> CaptureProfilePick(BootSettings settings) {
+            var revision = pickRevision;
+            var profiles = settings.profiles;
+            return () => ReferenceEquals(active, this) && revision == pickRevision && GUI.enabled && settings
+                && settings == BootSettings.Current && ReferenceEquals(settings.profiles, profiles);
+        }
+
         private void DrawProfiles(BootSettings settings) {
             using (new Section("Activation", "One profile configures the app's only boot run. Pack registrations are read-only.")) {
                 var auto = EditorGUILayout.Toggle("Auto start", settings.autoStart);
                 if (auto != settings.autoStart) Change(settings, () => settings.autoStart = auto);
                 var choices = settings.profiles.Select(x => (x.name, x.id)).ToArray();
-                ChoiceFieldUtility.Value(new GUIContent("Unassigned scenes"), choices, settings.defaultProfile, value => Change(settings, () => settings.defaultProfile = value));
+                var canPick = CaptureProfilePick(settings);
+                var original = settings.defaultProfile;
+                ChoiceFieldUtility.Value(new GUIContent("Unassigned scenes"), choices, original, value => {
+                    if (!canPick() || settings.defaultProfile != original || !settings.profiles.Any(profile => profile.id == value)) return;
+                    Change(settings, () => settings.defaultProfile = value);
+                });
             }
             DrawProfileList(settings);
             using (var section = Section.Foldout("Bootstrap.ProfileKeys", "Profile keys", "Apply the typed API after reviewing profile membership and names.")) {

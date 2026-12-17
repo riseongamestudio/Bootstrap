@@ -13,7 +13,7 @@ namespace RiseOn.Bootstrap.Editor {
         private readonly SectionRows profileRows = new();
         private readonly SectionRows sceneRows = new();
         private readonly SectionRows shaderRows = new();
-        private readonly List<ShaderVariantCollection> pickedShaders = new();
+        private readonly List<(ShaderVariantCollection Value, Func<bool> Valid)> pickedShaders = new();
         private bool shaderDropLit;
         private bool sceneDropLit;
 
@@ -85,7 +85,14 @@ namespace RiseOn.Bootstrap.Editor {
                     var name = System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(binding.sceneGuid));
                     if (!ItemHeader("Bootstrap.Scene." + binding.sceneGuid, string.IsNullOrEmpty(name) ? "Missing scene" : name, false)) return;
                     SceneField("Initial scene", AssetDatabase.GUIDToAssetPath(binding.sceneGuid), path => Change(settings, () => binding.sceneGuid = AssetDatabase.AssetPathToGUID(path)));
-                    ChoiceFieldUtility.Value(new GUIContent("Profile"), settings.profiles.Select(x => (x.name, x.id)).ToArray(), binding.profile, value => Change(settings, () => binding.profile = value));
+                    var canPick = CaptureProfilePick(settings);
+                    var bindings = settings.scenes;
+                    var original = binding.profile;
+                    ChoiceFieldUtility.Value(new GUIContent("Profile"), settings.profiles.Select(x => (x.name, x.id)).ToArray(), original, value => {
+                        if (!canPick() || !ReferenceEquals(settings.scenes, bindings) || !bindings.Contains(binding)
+                            || binding.profile != original || !settings.profiles.Any(profile => profile.id == value)) return;
+                        Change(settings, () => binding.profile = value);
+                    });
                 }, "Every scene uses the unassigned-scene profile.",
                     (from, to) => Change(settings, () => BootPageRules.Move(settings.scenes, from, to)),
                     i => Change(settings, () => settings.scenes.RemoveAt(i)), "Remove scene binding",
@@ -107,8 +114,8 @@ namespace RiseOn.Bootstrap.Editor {
             const string key = "Bootstrap.Shaders";
             if (!GUI.enabled) pickedShaders.Clear();
             if (pickedShaders.Count > 0) {
-                var picked = pickedShaders.ToArray(); pickedShaders.Clear();
-                Change(settings, () => BootPageRules.Insert(settings.shaders, settings.shaders.Count, picked));
+                var picked = pickedShaders.Where(item => item.Valid()).Select(item => item.Value).ToArray(); pickedShaders.Clear();
+                if (picked.Length > 0) Change(settings, () => BootPageRules.Insert(settings.shaders, settings.shaders.Count, picked));
             }
             Rect bar;
             var type = Event.current.type;
@@ -116,10 +123,14 @@ namespace RiseOn.Bootstrap.Editor {
                 bar = section.Bar;
                 SectionRows.AddButton<object>(section, 0, "shader collection", null, _ => {
                     var window = Sirenix.Utilities.Editor.GUIHelper.CurrentWindow;
+                    var revision = pickRevision;
+                    var shaders = settings.shaders;
+                    bool Valid() => ReferenceEquals(active, this) && revision == pickRevision && GUI.enabled
+                        && settings == BootSettings.Current && ReferenceEquals(settings.shaders, shaders);
                     ObjectSearchWindow.Open(section.ButtonRect(0), "Shader collection", node => {
-                        if (!ReferenceEquals(active, this)) return;
+                        if (!Valid()) return;
                         if (node.Data is Object obj && !(obj is ShaderVariantCollection)) return;
-                        pickedShaders.Add(node.Data as ShaderVariantCollection);
+                        pickedShaders.Add((node.Data as ShaderVariantCollection, Valid));
                         SessionState.SetBool(key, true);
                         if (window) window.Repaint();
                     }, typeof(ShaderVariantCollection), null, false);

@@ -4,13 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEditor;
-#if UNITY_6000_7_OR_NEWER
-using CreationAction = UnityEditor.ProjectWindowCallback.AssetCreationEndAction;
-using CreationId = UnityEngine.EntityId;
-#else
-using CreationAction = UnityEditor.ProjectWindowCallback.EndNameEditAction;
-using CreationId = System.Int32;
-#endif
 using UnityEngine;
 
 namespace RiseOn.Bootstrap.Editor {
@@ -46,12 +39,12 @@ namespace RiseOn.Bootstrap.Editor {
         private static void CreateStep() {
             const string source = "Packages/com.riseon.bootstrap/Editor/Templates/BootStepTemplate.cs.txt";
             if (!File.Exists(source)) throw new InvalidOperationException("The Bootstrap step template is missing.");
-            ProjectWindowUtil.StartNameEditingIfProjectWindowExists(default(CreationId), ScriptableObject.CreateInstance<CreateBootStepAction>(), "StartupStep.cs", EditorGUIUtility.IconContent("cs Script Icon").image as Texture2D, source);
+            ProjectWindowUtil.StartNameEditingIfProjectWindowExists(default(UnityEngine.EntityId), ScriptableObject.CreateInstance<CreateBootStepAction>(), "StartupStep.cs", EditorGUIUtility.IconContent("cs Script Icon").image as Texture2D, source);
         }
     }
 
-    internal sealed class CreateBootStepAction : CreationAction {
-        public override void Action(CreationId instanceId, string pathName, string resourceFile) {
+    internal sealed class CreateBootStepAction : UnityEditor.ProjectWindowCallback.AssetCreationEndAction {
+        public override void Action(UnityEngine.EntityId instanceId, string pathName, string resourceFile) {
             var name = Path.GetFileNameWithoutExtension(pathName);
             if (!BootSettingsAuthoring.IsValidStepName(name)) throw new ArgumentException("Choose a valid C# class name that does not conflict with generated methods or namespaces.");
             var settingsPath = Path.Combine(Path.GetDirectoryName(pathName), name + "Settings.cs");
