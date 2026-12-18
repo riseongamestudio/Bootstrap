@@ -18,7 +18,7 @@ Typed application startup steps with dependencies, readable state, loading progr
 - Licensed [Odin Inspector](https://odininspector.com).
 | Dependency | Exact version | Purpose |
 |---|---|---|
-| `com.riseon.core` | 8.0.0 | Shared Editor controls and runtime utilities |
+| `com.riseon.core` | 8.0.2 | Shared Editor controls and runtime utilities |
 | `com.unity.ugui` | 2.7.0 | Loading prefab and progress images |
 | `com.annulusgames.lit-motion` | 2.0.2 | Loading-view motion |
 | `com.unity.modules.androidjni` | 1.0.0 | Android native decision bridge |
@@ -31,7 +31,7 @@ Addressables integration is optional and activates when `com.unity.addressables`
 
 <!-- riseon:self-install -->
 ```json
-{"dependencies":{"com.riseon.bootstrap":"6.0.3"}}
+{"dependencies":{"com.riseon.bootstrap":"6.0.4"}}
 ```
 <!-- /riseon:self-install -->
 
