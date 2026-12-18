@@ -11,8 +11,8 @@
   ],
   "includePlatforms": [],
   "defineConstraints": [
-    "ODIN_INSPECTOR",
-    "UNITY_INCLUDE_TESTS"
+    "UNITY_INCLUDE_TESTS",
+    "ODIN_INSPECTOR_4"
   ],
   "versionDefines": [],
   "autoReferenced": false,

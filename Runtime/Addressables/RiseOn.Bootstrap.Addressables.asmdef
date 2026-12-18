@@ -8,8 +8,8 @@
   ],
   "includePlatforms": [],
   "defineConstraints": [
-    "ODIN_INSPECTOR",
-    "BOOTSTRAPPER_SUPPORT_ADDRESSABLES"
+    "BOOTSTRAPPER_SUPPORT_ADDRESSABLES",
+    "ODIN_INSPECTOR_4"
   ],
   "versionDefines": [
     {
