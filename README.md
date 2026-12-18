@@ -31,7 +31,7 @@ Addressables integration is optional and activates when `com.unity.addressables`
 
 <!-- riseon:self-install -->
 ```json
-{"dependencies":{"com.riseon.bootstrap":"6.0.3"}}
+{"dependencies":{"com.riseon.bootstrap":"6.0.4"}}
 ```
 <!-- /riseon:self-install -->
 
