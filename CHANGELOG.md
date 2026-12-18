@@ -4,6 +4,8 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version accordi
 
 ## [Unreleased]
 
+- Publish the Odin Inspector 4 gate migration with the refreshed release tooling pin.
+
 - Publish the Odin Inspector 4 gate migration for Unity 6000.7.
 
 ## [6.0.2] - 2026-12-18
