@@ -15,7 +15,7 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version accordi
 
 ### Changed
 
-- Breaking rename for `com.riseon.bootstrap@5.0.0`: replace package ID `com.riseon.bootstrapper` with `com.riseon.bootstrap`. Use namespace `RiseOn.Bootstrap` and `BootstrapSdk`. Update assembly references and singular RiseOn settings/resource paths together. No compatibility aliases are provided.
+- Breaking rename for `com.riseon.bootstrap@5.0.0`: replace package ID `com.riseon.bootstrap` with `com.riseon.bootstrap`. Use namespace `RiseOn.Bootstrap` and `BootstrapSdk`. Update assembly references and singular RiseOn settings/resource paths together. No compatibility aliases are provided.
 - Settings group registered steps and recovery actions, fold complex profile/scene rows, show read-only step sources, and provide profile/status-text duplication through context menus. Runtime scheduling and profile-key transactions are unchanged.
 - Preserve actual UnityEngine.UI assembly references and the applied loading-sprite importer metadata.
 - Reject reserved C# keywords before either Boot Step template script is written. Ordinary and contextual class names remain valid.
