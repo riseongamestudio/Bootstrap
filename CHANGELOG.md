@@ -4,6 +4,8 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version accordi
 
 ## [Unreleased]
 
+- Publish the corrected package version for the immutable release tag.
+
 - Publish this patch with the corrected UPM release workflow pin.
 
 - Publish the Odin Inspector 4 gate migration with the refreshed release tooling pin.
