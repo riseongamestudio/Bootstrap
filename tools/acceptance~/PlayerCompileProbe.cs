@@ -13,7 +13,7 @@ internal static class PlayerCompileProbe {
         try {
             var group = BuildPipeline.GetBuildTargetGroup(target);
             if (!BuildPipeline.IsBuildTargetSupported(group, target)) throw new Exception("The target module is unavailable.");
-            var settings = new ScriptCompilationSettings { target = target, group = group, extraScriptingDefines = new[] { "ODIN_INSPECTOR" } };
+            var settings = new ScriptCompilationSettings { target = target, group = group, extraScriptingDefines = new[] { "ODIN_INSPECTOR_4" } };
             var output = "Library/BootPlayerCompile/" + target;
             Directory.CreateDirectory(output);
             var compiled = PlayerBuildInterface.CompilePlayerScripts(settings, output);
