@@ -1,16 +1,16 @@
 {
   "name": "com.riseon.bootstrap",
-  "version": "6.0.10",
+  "version": "6.0.11",
   "displayName": "RiseOn Bootstrap",
   "description": "Typed application boot steps, recovery, and loading progress for Unity.",
   "unity": "6000.7",
   "unityRelease": "0f1",
-  "documentationUrl": "https://github.com/riseongamestudio/Bootstrap/blob/v6.0.10/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/Bootstrap/blob/v6.0.11/README.md",
   "author": {
     "name": "RiseOn"
   },
   "dependencies": {
-    "com.riseon.core": "8.0.14",
+    "com.riseon.core": "8.0.19",
     "com.unity.modules.androidjni": "1.0.0",
     "com.unity.modules.imgui": "1.0.0",
     "com.annulusgames.lit-motion": "2.0.2",

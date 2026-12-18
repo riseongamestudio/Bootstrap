@@ -2,6 +2,13 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version according to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [6.0.11] - 2026-12-19
+
+- Update the Unity 6.7 dependency closure to Core 8.0.19.
+- Keep the Odin Inspector requirement at `ODIN_INSPECTOR_4_1`.
+
 ## [6.0.2] - 2026-12-18
 
 - Remove the direct uGUI registry dependency; Bootstrap uses UI Toolkit and Unity built-in UI references.
