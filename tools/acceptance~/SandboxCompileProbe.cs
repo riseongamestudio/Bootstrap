@@ -14,7 +14,7 @@ internal static class SandboxCompileProbe {
             var assemblies = CompilationPipeline.GetAssemblies();
             foreach (var name in expected) {
                 var assembly = assemblies.Single(x => x.name == name);
-                if (!File.Exists(assembly.outputPath) || !assembly.defines.Contains("ODIN_INSPECTOR_4")) throw new Exception("Missing compiled sandbox assembly: " + name);
+                if (!File.Exists(assembly.outputPath) || !assembly.defines.Contains("ODIN_INSPECTOR_4_1")) throw new Exception("Missing compiled sandbox assembly: " + name);
             }
             result.ok = true; result.assemblies = expected;
         } catch (Exception error) { result.error = error.ToString(); Debug.LogException(error); }

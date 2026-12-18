@@ -110,7 +110,7 @@ namespace RiseOn.Bootstrap.Editor {
                 if (preview.callers != null) CodeRename.Apply(preview.callers);
                 System.IO.Directory.CreateDirectory(Directory);
                 Write(CodePath, Render(entries));
-                Write(Directory + "/RiseOn.Bootstrap.Generated.asmdef", "{\n  \"name\": \"RiseOn.Bootstrap.Generated\",\n  \"references\": [\"RiseOn.Bootstrap\"],\n  \"defineConstraints\": [\"ODIN_INSPECTOR_4\"],\n  \"autoReferenced\": true\n}");
+                Write(Directory + "/RiseOn.Bootstrap.Generated.asmdef", "{\n  \"name\": \"RiseOn.Bootstrap.Generated\",\n  \"references\": [\"RiseOn.Bootstrap\"],\n  \"defineConstraints\": [\"ODIN_INSPECTOR_4_1\"],\n  \"autoReferenced\": true\n}");
                 File.WriteAllText(MappingPath, JsonUtility.ToJson(new Mapping { names = entries.Select(entry => new Name { guid = entry.id, name = entry.name }).ToArray() }, true));
                 foreach (var file in files) file.after = Bytes(file.path);
                 if (files.All(file => file.before == file.after)) return false;
