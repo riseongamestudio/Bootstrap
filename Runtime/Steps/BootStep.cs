@@ -4,7 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     public abstract class BootStep {
         private static readonly List<WeakReference<BootStep>> instances = new();
         private TaskCompletionSource<BootResult> ready = NewReady();
@@ -27,7 +27,7 @@ namespace RiseOn.Bootstrapper {
 
         /// <summary>Returns this attempt's outcome. Canceling the waiter leaves the app session running.</summary>
         public Task<BootResult> WhenReady(CancellationToken token = default) {
-            if (!bound) throw new InvalidOperationException(BootSdk.Session == null ? Name + ": boot has not been activated. Call BootSdk.Start(profile), or wait until Auto has activated boot after the first scene loads." : Name + ": this step is not registered in the active boot run. Inspect BootSdk.Report errors.");
+            if (!bound) throw new InvalidOperationException(BootstrapSdk.Session == null ? Name + ": boot has not been activated. Call BootstrapSdk.Start(profile), or wait until Auto has activated boot after the first scene loads." : Name + ": this step is not registered in the active boot run. Inspect BootstrapSdk.Report errors.");
             if (!included) throw new InvalidOperationException(Name + ": this step is disabled in the active boot profile.");
             if (bindingError != null) return Task.FromException<BootResult>(bindingError);
             return token.CanBeCanceled ? Wait(ready.Task, token) : ready.Task;

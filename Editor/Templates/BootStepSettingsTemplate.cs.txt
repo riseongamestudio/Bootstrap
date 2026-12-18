@@ -1,4 +1,4 @@
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "#SCRIPTNAME#Settings", menuName = "RiseOn/#SCRIPTNAME# Settings")]

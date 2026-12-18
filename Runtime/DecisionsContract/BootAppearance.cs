@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     internal static class BootAppearance {
         [DllImport("advapi32.dll", EntryPoint = "RegGetValueW", CharSet = CharSet.Unicode)]
         private static extern int ReadRegistry(IntPtr key, string path, string value, uint flags, IntPtr type, out int data, ref uint size);
@@ -18,7 +18,7 @@ namespace RiseOn.Bootstrapper {
 #endif
                 case RuntimePlatform.Android:
                 case RuntimePlatform.IPhonePlayer:
-                    return (readDark ?? throw new InvalidOperationException("Bootstrapper mobile appearance bridge is not installed."))();
+                    return (readDark ?? throw new InvalidOperationException("Bootstrap mobile appearance bridge is not installed."))();
                 case RuntimePlatform.WindowsPlayer:
                     uint size = 4;
                     var error = ReadRegistry(new IntPtr(unchecked((int)0x80000001)), @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 0x10, IntPtr.Zero, out var light, ref size);
@@ -32,7 +32,7 @@ namespace RiseOn.Bootstrapper {
                     // These views own their authored appearance unless they supply a theme reader.
                     return null;
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(Application.platform), Application.platform, "Bootstrapper appearance is not configured for this platform.");
+                    throw new ArgumentOutOfRangeException(nameof(Application.platform), Application.platform, "Bootstrap appearance is not configured for this platform.");
             }
         }
     }

@@ -2,7 +2,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     public sealed class BootContext {
         private readonly BootSession session;
         private readonly BootSession.Attempt attempt;

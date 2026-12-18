@@ -1,6 +1,6 @@
 # Lifecycle and recovery
 
-The maintainer keeps the SubsystemRegistration reset run/readiness/PlayerLoop, AfterAssembliesLoaded register catalog. Auto AfterSceneLoad selects the active scene profile and calls the correct BootSdk.Start port. Start freezes the profile, creates a BootRun and turns on the runner; same profile returns same reference, different profile is rejected. There is no longer a separate prepareBeforeSceneLoad pipeline.
+The maintainer keeps the SubsystemRegistration reset run/readiness/PlayerLoop, AfterAssembliesLoaded register catalog. Auto AfterSceneLoad selects the active scene profile and calls the correct BootstrapSdk.Start port. Start freezes the profile, creates a BootRun and turns on the runner; same profile returns same reference, different profile is rejected. There is no longer a separate prepareBeforeSceneLoad pipeline.
 
 Runner interleave independent branches on Unity threads, one task per lane. Completed only considers the blocking step. Incorrect configuration fault Completed and readiness; SDK error keeps failure/dependency/recovery in Snapshot/Report. Snapshot/report has Profile, Session, attempts, active/wall/queue/user wait, source and background jobs. Active clock removes background/modal apps; timer SDK belongs to the SDK.
 

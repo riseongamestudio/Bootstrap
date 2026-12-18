@@ -7,8 +7,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
-namespace RiseOn.Bootstrapper.Tests {
-    [PrebuildSetup("RiseOn.Bootstrapper.Testing.BootTestSetup")]
+namespace RiseOn.Bootstrap.Tests {
+    [PrebuildSetup("RiseOn.Bootstrap.Testing.BootTestSetup")]
     public class BootPrefabTests {
         [UnityTest] public IEnumerator CancellationDestroysUncooperativeCustomViewAndKeepsPanelAsset() {
             var prefab = new GameObject("Fixture prefab", typeof(UIDocument), typeof(PrefabDecisionFixture));
@@ -21,7 +21,7 @@ namespace RiseOn.Bootstrapper.Tests {
                 var request = new BootDecisionRequest { Revision = 4 };
                 var task = host.ShowAsync(request, cancel.Token);
                 yield return null;
-                var instance = GameObject.Find("Bootstrapper Decision View").GetComponentInChildren<PrefabDecisionFixture>();
+                var instance = GameObject.Find("Bootstrap Decision View").GetComponentInChildren<PrefabDecisionFixture>();
                 Assert.That(instance.Request, Is.SameAs(request));
                 Assert.That(instance.Document.panelSettings, Is.Not.SameAs(panel));
                 Assert.That(instance.Document.panelSettings.sortingOrder, Is.EqualTo(31234));
@@ -36,7 +36,7 @@ namespace RiseOn.Bootstrapper.Tests {
                 Assert.That(instance == null, Is.True);
                 Assert.That(ownedPanel == null, Is.True);
                 Assert.That(panel != null, Is.True);
-                Assert.That(GameObject.Find("Bootstrapper Decision View"), Is.Null);
+                Assert.That(GameObject.Find("Bootstrap Decision View"), Is.Null);
             } finally { Object.Destroy(prefab); Object.Destroy(panel); cancel.Cancel(); }
             yield return null;
         }
@@ -48,17 +48,17 @@ namespace RiseOn.Bootstrapper.Tests {
             var host = new PrefabBootWindow(prefab.GetComponent<PrefabDecisionFixture>(), 32100);
             try {
                 var first = host.ShowAsync(new BootDecisionRequest(), CancellationToken.None);
-                GameObject.Find("Bootstrapper Decision View").GetComponentInChildren<PrefabDecisionFixture>().Answer.SetResult(BootAction.Skip);
+                GameObject.Find("Bootstrap Decision View").GetComponentInChildren<PrefabDecisionFixture>().Answer.SetResult(BootAction.Skip);
                 while (!first.IsCompleted) yield return null;
                 yield return null;
                 Assert.That(first.Result, Is.EqualTo(BootAction.Skip));
-                Assert.That(GameObject.Find("Bootstrapper Decision View"), Is.Null);
+                Assert.That(GameObject.Find("Bootstrap Decision View"), Is.Null);
                 var next = host.ShowAsync(new BootDecisionRequest(), CancellationToken.None);
                 host.Dispose();
                 while (!next.IsCompleted) yield return null;
                 yield return null;
                 Assert.That(next.IsCanceled, Is.True);
-                Assert.That(GameObject.Find("Bootstrapper Decision View"), Is.Null);
+                Assert.That(GameObject.Find("Bootstrap Decision View"), Is.Null);
             } finally { Object.Destroy(prefab); Object.Destroy(panel); }
             yield return null;
         }

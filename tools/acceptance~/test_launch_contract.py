@@ -57,14 +57,14 @@ class LaunchContractTests(unittest.TestCase):
     def project(self, name):
         project = self.work/name
         (project/'Packages').mkdir(parents=True)
-        package = project/'LocalPackages/com.riseon.bootstrapper'
+        package = project/'LocalPackages/com.riseon.bootstrap'
         package.mkdir(parents=True)
         (project/'Packages/manifest.json').write_text(json.dumps({'dependencies': {
-            'com.riseon.bootstrapper': 'file:'+package.as_posix()}}))
+            'com.riseon.bootstrap': 'file:'+package.as_posix()}}))
         return project
 
     def test_bootstrapper_all_cases_delegate_and_preserve_failure(self):
-        module = load(self.repos/'Bootstrapper/tools/acceptance~/run.py')
+        module = load(Path(__file__).with_name('run.py'))
         for case in ['targets', 'addressables', 'template', 'sandbox', 'settings']:
             for code in [0, 124, 126]:
                 with self.subTest(case=case, code=code):

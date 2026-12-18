@@ -4,6 +4,10 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version accordi
 
 ## [Unreleased]
 
+### Changed
+
+- Breaking rename for `com.riseon.bootstrap@5.0.0`: replace package ID `com.riseon.bootstrap` with `com.riseon.bootstrap`. Use namespace `RiseOn.Bootstrap` and `BootstrapSdk`. Update assembly references and singular RiseOn settings/resource paths together. No compatibility aliases are provided.
+
 ## [4.0.3] - 2026-12-12
 
 - Generated boot catalog assemblies are processed by UnityLinker even when no scene or other runtime assembly references their step types. Runtime registration callbacks keep disabled default steps available for strict profile validation in stripped players.
@@ -53,14 +57,14 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version accordi
 ### Changed
 
 - Developers only use `RiseOn.Scene.SceneSdk` for scene API and Boot Load/Activate pairs; Bootstrapper only coordinates and maintains the BootStep/BootDeclaration/BootContext/BootResult contract.
-- Dev creates settings with a button at `Assets/RiseOn/Bootstrapper/Resources/RiseOnBootstrapperSettings.asset`; The tool does not open the native save picker and does not move old assets.
+- Dev creates settings with a button at `Assets/RiseOn/Bootstrap/Resources/RiseOnBootstrapperSettings.asset`; The tool does not open the native save picker and does not move old assets.
 - Dev builds Android/iOS/desktop/WebGL through the same validator configuration, no target blocking. Native decision dialog is still for Android/iOS; desktop/WebGL uses Decision View Prefab when it needs to ask the player.
 - Dev installs Utils at least 5.1.1, matching version tested in the same batch.
 - Dev runs sample loading and custom Decision View on Windows according to app theme, not calling bridge mobile. Author both view types override `ReadTheme()` to provide their own themes; `null` preserves the prefab interface on macOS/Linux/WebGL. Dev only reads `IsDark` when the view has a theme source; OS reading error is still reported.
 
 ### Breaking
 
-- Dev removes `RiseOn.Bootstrapper.SceneSdk`, installs Scene and uses `RiseOn.Scene.SceneSdk.Boot.Load` / `.Activate` for predecessor. Dev configures loading/destination/LoadingSceneBinding/BootLoadingExit in owner Scene on Bootstrapper page; No more scene settings, Loading View Prefab or Play from boot scene of Bootstrapper.
+- Dev removes `RiseOn.Bootstrap.SceneSdk`, installs Scene and uses `RiseOn.Scene.SceneSdk.Boot.Load` / `.Activate` for predecessor. Dev configures loading/destination/LoadingSceneBinding/BootLoadingExit in owner Scene on Bootstrapper page; No more scene settings, Loading View Prefab or Play from boot scene of Bootstrapper.
 - Dev places the BootLoadingView prefab directly in the loading scene if progress is needed; Scene managing leaving loading. Developers use Unity's Play Mode Start Scene when they want to force play from loading.
 - Dev moves old settings from `Assets/Resources/RiseOnBootstrapperSettings.asset` to standard path using Project window, keeping `.meta`; tool does not switch automatically. The pack author continues to use the original BootStep contract.
 

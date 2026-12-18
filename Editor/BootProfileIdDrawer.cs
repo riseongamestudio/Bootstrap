@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Linq;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
 
-namespace RiseOn.Bootstrapper.Editor {
+namespace RiseOn.Bootstrap.Editor {
     internal static class BootProfileField {
         internal static void Draw(Rect rect, GUIContent label, string guid, Action<string> set) {
             var choices = BootSettings.Current.profiles.Select(x => (x.name, x.id)).ToList();
@@ -13,7 +13,7 @@ namespace RiseOn.Bootstrapper.Editor {
             if (missing) choices.Add(("Missing profile: " + (guid ?? "<empty>"), guid));
             var previous = GUI.color;
             if (missing) GUI.color = new Color(1, .4f, .4f);
-            ChoiceFieldUtils.Value(EditorGUI.PrefixLabel(rect, label), choices, guid, set);
+            ChoiceFieldUtility.Value(EditorGUI.PrefixLabel(rect, label), choices, guid, set);
             GUI.color = previous;
         }
     }

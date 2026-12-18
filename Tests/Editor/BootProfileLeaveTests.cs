@@ -2,10 +2,10 @@
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
-using RiseOn.Bootstrapper.Editor;
+using RiseOn.Bootstrap.Editor;
 using UnityEngine;
 
-namespace RiseOn.Bootstrapper.Tests {
+namespace RiseOn.Bootstrap.Tests {
     public class BootProfileLeaveTests {
         [TestCase("add", true)] [TestCase("add", false)]
         [TestCase("remove", true)] [TestCase("remove", false)]
@@ -14,7 +14,7 @@ namespace RiseOn.Bootstrapper.Tests {
         public void LeavingPendingKeysOffersApplyOrDiscard(string edit, bool apply) {
             var owner = BootSettings.Current;
             var profiles = owner.profiles;
-            var files = new[] { BootProfilesFile.MappingPath, BootProfilesFile.CodePath, BootProfilesFile.Directory + "/RiseOn.Bootstrapper.Generated.asmdef", "Library/RiseOn/Bootstrapper/Revert.json" };
+            var files = new[] { BootProfilesFile.MappingPath, BootProfilesFile.CodePath, BootProfilesFile.Directory + "/RiseOn.Bootstrap.Generated.asmdef", "Library/RiseOn/Bootstrap/Revert.json" };
             var before = files.ToDictionary(path => path, path => File.Exists(path) ? File.ReadAllBytes(path) : null);
             var keep = BootProfileSettings.Default();
             var removed = new BootProfileSettings { name = "UnusedLeaveProfile" };

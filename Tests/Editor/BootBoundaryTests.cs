@@ -3,11 +3,11 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
-using RiseOn.Bootstrapper.Testing;
+using RiseOn.Bootstrap.Testing;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace RiseOn.Bootstrapper.Tests {
+namespace RiseOn.Bootstrap.Tests {
     [PrebuildSetup(typeof(BootTestSetup))]
     public class BootBoundaryTests {
         [Test] public void GeneratedTestStageMetadataIsAvailableWithoutProductionRegistration() {
@@ -41,7 +41,7 @@ namespace RiseOn.Bootstrapper.Tests {
             var a = new FakeStep { execute = (ctx, _) => { old = ctx; return gate.Task; } };
             using var run = new BootHarness(new FakeWindow(), a);
             run.Start(); run.Tick(); run.Tick();
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrapper .* Managed/System.InvalidOperationException"));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* Managed/System.InvalidOperationException"));
             old.Begin((TestStage)777); run.Tick();
             Assert.That(run.Answer(run.Snapshot.Decision, BootAction.Retry), Is.True);
             run.Tick();
@@ -103,7 +103,7 @@ namespace RiseOn.Bootstrapper.Tests {
             var a = new FakeStep();
             var simulations = new System.Collections.Generic.Dictionary<string, (int, double)> { ["a"] = (mode, 10) };
             using var run = new BootSession(8, new BootPlan(new[] { ("a", (BootStep)a) }), new FakeWindow(), () => new FakeWindow(), () => time, simulations);
-            if (mode is 1) LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrapper .* EditorSimulation/Injected"));
+            if (mode is 1) LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* EditorSimulation/Injected"));
             run.Start(); run.Tick(); run.Tick();
             if (mode is 1) Assert.That(run.Snapshot.Steps[0].Result.Outcome, Is.EqualTo(BootOutcome.Failed));
             else {
@@ -116,7 +116,7 @@ namespace RiseOn.Bootstrapper.Tests {
         }
 
         private static BootResult Failed() {
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrapper .* Boundary/42"));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* Boundary/42"));
             return BootResult.Failed(new("Boundary", "42", "Initialize", "Startup error", "A provider failed.", new[] { BootAction.Retry }));
         }
     }

@@ -6,7 +6,7 @@
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
     <DebugType>none</DebugType>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <AssemblyName>RiseOn.Bootstrapper.Generator</AssemblyName>
+    <AssemblyName>RiseOn.Bootstrap.Generator</AssemblyName>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
   <ItemGroup>

@@ -9,7 +9,7 @@ using UnityEngine;
 using UnityEngine.Scripting;
 
 [assembly: AlwaysLinkAssembly]
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     internal static class NativeIOS {
         private delegate void Picked(long id, int index);
         private static readonly Dictionary<long, (BootDecisionRequest Request, TaskCompletionSource<BootAction> Ready)> pending = new();

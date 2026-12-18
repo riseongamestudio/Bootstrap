@@ -1,9 +1,9 @@
 {
-  "name": "RiseOn.Bootstrapper.Loading",
-  "rootNamespace": "RiseOn.Bootstrapper.Loading",
+  "name": "RiseOn.Bootstrap.Loading",
+  "rootNamespace": "RiseOn.Bootstrap.Loading",
   "references": [
-    "RiseOn.Bootstrapper",
-    "Unity.ugui",
+    "RiseOn.Bootstrap",
+    "UnityEngine.UI",
     "LitMotion"
   ],
   "includePlatforms": [],

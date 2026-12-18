@@ -4,13 +4,20 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.ProjectWindowCallback;
 using UnityEngine;
+#if UNITY_6000_7_OR_NEWER
+using CreationAction = UnityEditor.ProjectWindowCallback.AssetCreationEndAction;
+using CreationId = UnityEngine.EntityId;
+#else
+using CreationAction = UnityEditor.ProjectWindowCallback.EndNameEditAction;
+using CreationId = System.Int32;
+#endif
 
 internal static class TemplateProbe {
     public static void Generate() {
         try {
-            var type = AppDomain.CurrentDomain.GetAssemblies().Single(x => x.GetName().Name is "RiseOn.Bootstrapper.Editor").GetType("RiseOn.Bootstrapper.Editor.CreateBootStepAction");
-            var action = (EndNameEditAction)ScriptableObject.CreateInstance(type);
-            action.Action(0, "Assets/StartupProbe.cs", "Packages/com.riseon.bootstrapper/Editor/Templates/BootStepTemplate.cs.txt");
+            var type = AppDomain.CurrentDomain.GetAssemblies().Single(x => x.GetName().Name is "RiseOn.Bootstrap.Editor").GetType("RiseOn.Bootstrap.Editor.CreateBootStepAction");
+            var action = (CreationAction)ScriptableObject.CreateInstance(type);
+            action.Action(default(CreationId), "Assets/StartupProbe.cs", "Packages/com.riseon.bootstrap/Editor/Templates/BootStepTemplate.cs.txt");
             UnityEngine.Object.DestroyImmediate(action);
             EditorApplication.Exit(0);
         } catch (Exception error) { Fail(error); }

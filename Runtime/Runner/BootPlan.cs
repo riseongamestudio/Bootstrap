@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     internal sealed class BootNode {
         internal string id;
         internal BootStep step;

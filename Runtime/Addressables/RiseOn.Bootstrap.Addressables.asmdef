@@ -1,8 +1,8 @@
 {
-  "name": "RiseOn.Bootstrapper.Addressables",
-  "rootNamespace": "RiseOn.Bootstrapper.Addressables",
+  "name": "RiseOn.Bootstrap.Addressables",
+  "rootNamespace": "RiseOn.Bootstrap.Addressables",
   "references": [
-    "RiseOn.Bootstrapper",
+    "RiseOn.Bootstrap",
     "Unity.Addressables",
     "Unity.ResourceManager"
   ],

@@ -3,14 +3,14 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using NUnit.Framework;
-using RiseOn.Bootstrapper.Editor;
-using RiseOn.Bootstrapper.Testing;
+using RiseOn.Bootstrap.Editor;
+using RiseOn.Bootstrap.Testing;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
-namespace RiseOn.Bootstrapper.Tests {
+namespace RiseOn.Bootstrap.Tests {
     internal class GroupWindow : IBootDecisionWindow {
         internal System.Threading.CancellationToken token;
         internal TaskCompletionSource<BootAction> answer;
@@ -27,7 +27,7 @@ namespace RiseOn.Bootstrapper.Tests {
         }
 
         [Test] public void SuppliedPrefabProgressMeshTracksFillAmount() {
-            var root = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Packages/com.riseon.bootstrapper/Runtime/Loading/BootLoading.prefab"));
+            var root = (GameObject)UnityEditor.PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Packages/com.riseon.bootstrap/Runtime/Loading/BootLoading.prefab"));
             try {
                 var fill = root.GetComponentsInChildren<Image>().Single(x => x.type is Image.Type.Filled);
                 Assert.That(Width(fill, 0), Is.Zero);
@@ -65,7 +65,7 @@ namespace RiseOn.Bootstrapper.Tests {
                 TestContext.WriteLine("owner after Undo=" + owner.profiles[0].Edit(BootCatalog.editor.Values.Single(x => ReferenceEquals(x.factory(), ShaderSdk.Boot)).id, ShaderSdk.Boot).Weight + "; copied plan=" + copied);
                 Assert.That(owner.profiles[0].Edit(BootCatalog.editor.Values.Single(x => ReferenceEquals(x.factory(), ShaderSdk.Boot)).id, ShaderSdk.Boot).Weight, Is.EqualTo(initial), "Undo must restore the owner.");
                 Assert.That(copied, Is.EqualTo(owner.profiles[0].Edit(BootCatalog.editor.Values.Single(x => ReferenceEquals(x.factory(), ShaderSdk.Boot)).id, ShaderSdk.Boot).Weight), "The settings page must validate and calculate contribution from the restored owner.");
-            } finally { provider.OnDeactivate(); owner.profiles[0].Edit(BootCatalog.editor.Values.Single(x => ReferenceEquals(x.factory(), ShaderSdk.Boot)).id, ShaderSdk.Boot).Weight = initial; Undo.ClearUndo(owner); if (!persisted) { AssetDatabase.DeleteAsset("Assets/RiseOn/Bootstrapper/Resources/RiseOnBootstrapperSettings.asset"); BootSettings.Clear(); } }
+            } finally { provider.OnDeactivate(); owner.profiles[0].Edit(BootCatalog.editor.Values.Single(x => ReferenceEquals(x.factory(), ShaderSdk.Boot)).id, ShaderSdk.Boot).Weight = initial; Undo.ClearUndo(owner); if (!persisted) { AssetDatabase.DeleteAsset("Assets/RiseOn/Bootstrap/Resources/RiseOnBootstrapperSettings.asset"); BootSettings.Clear(); } }
         }
 
         [Test] public void FailureJoiningAnOpenGroupUpdatesItsRequest() {
@@ -92,7 +92,7 @@ namespace RiseOn.Bootstrapper.Tests {
             Assert.That(run.Completed.IsCompletedSuccessfully, Is.True);
 
             static BootResult Failure() {
-                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrapper .* Shared/42"));
+                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* Shared/42"));
                 return BootResult.Failed(new BootFailure("Shared", "42", "Initialize", "Unavailable", "Shared service unavailable", new[] { BootAction.Retry }, group: "SharedRoot"));
             }
         }
@@ -119,7 +119,7 @@ namespace RiseOn.Bootstrapper.Tests {
                 provider.OnDeactivate(); Undo.ClearUndo(owner);
                 EditorJsonUtility.FromJsonOverwrite(original, owner);
                 if (persisted) { EditorUtility.SetDirty(owner); AssetDatabase.SaveAssetIfDirty(owner); }
-                else { AssetDatabase.DeleteAsset("Assets/RiseOn/Bootstrapper/Resources/RiseOnBootstrapperSettings.asset"); BootSettings.Clear(); }
+                else { AssetDatabase.DeleteAsset("Assets/RiseOn/Bootstrap/Resources/RiseOnBootstrapperSettings.asset"); BootSettings.Clear(); }
             }
 
             static BootPlan ReadPlan(BootSettingsProvider provider) { return (BootPlan)typeof(BootSettingsProvider).GetField("plan", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(provider); }
@@ -186,7 +186,7 @@ namespace RiseOn.Bootstrapper.Tests {
             Assert.That(run.Report.Attempts.Take(2).All(x => x.RootError is "SharedRoot"), Is.EqualTo(action is BootAction.Retry));
 
             static BootResult Failure() {
-                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrapper .* Shared/42"));
+                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* Shared/42"));
                 return BootResult.Failed(new BootFailure("Shared", "42", "Initialize", "Unavailable", "Shared service unavailable", new[] { BootAction.Retry, BootAction.Continue, BootAction.Skip }, group: "SharedRoot"));
             }
         }
@@ -207,7 +207,7 @@ namespace RiseOn.Bootstrapper.Tests {
             Assert.That(run.Completed.IsCompleted, Is.False);
 
             static BootResult Failure() {
-                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrapper .* Shared/42"));
+                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* Shared/42"));
                 return BootResult.Failed(new BootFailure("Shared", "42", "Initialize", "Unavailable", "Shared service unavailable", new[] { BootAction.Retry }, group: "SharedRoot"));
             }
         }
@@ -237,9 +237,9 @@ namespace RiseOn.Bootstrapper.Tests {
             provider.OnActivate("", null);
             try {
                 var node = BootPlan.Catalog().nodes.Single(x => ReferenceEquals(x.step, ShaderSdk.Boot));
-                SessionState.SetBool("Bootstrapper.Step." + BootProfileId.DefaultGuid + "." + node.id, false);
+                SessionState.SetBool("Bootstrap.Step." + BootProfileId.DefaultGuid + "." + node.id, false);
                 provider.ShowIssue(new BootValidationIssue { Step = node.id, Field = "Weight" });
-                Assert.That(SessionState.GetBool("Bootstrapper.Step." + BootProfileId.DefaultGuid + "." + node.id, false), Is.True);
+                Assert.That(SessionState.GetBool("Bootstrap.Step." + BootProfileId.DefaultGuid + "." + node.id, false), Is.True);
                 Assert.That(typeof(BootSettingsProvider).GetField("focus", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(provider), Is.EqualTo(node.id + ".Weight"));
                 Assert.That(typeof(BootSettingsProvider).GetField("navigate", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(provider), Is.True);
             } finally { provider.OnDeactivate(); }

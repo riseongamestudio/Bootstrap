@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     public interface IBootDecisionWindow {
         Task<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token);
     }

@@ -4,11 +4,11 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
-using RiseOn.Bootstrapper.Testing;
+using RiseOn.Bootstrap.Testing;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace RiseOn.Bootstrapper.Tests {
+namespace RiseOn.Bootstrap.Tests {
     internal class ThrowingWindow : IBootDecisionWindow {
         internal int shown;
         public Task<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) {
@@ -90,7 +90,7 @@ namespace RiseOn.Bootstrapper.Tests {
             var custom = new ThrowingWindow(); var native = new FakeWindow();
             using var run = Session(custom, () => native, step);
             run.Start(); run.Tick(); run.Tick();
-            LogAssert.Expect(LogType.Error, "Bootstrapper decision window failed; retrying with Native.");
+            LogAssert.Expect(LogType.Error, "Bootstrap decision window failed; retrying with Native.");
             run.Tick();
             Assert.That(custom.shown, Is.EqualTo(1)); Assert.That(native.shown, Is.EqualTo(1));
             Assert.That(run.Snapshot.Decision, Is.Not.Null);
@@ -101,8 +101,8 @@ namespace RiseOn.Bootstrapper.Tests {
             var native = new ThrowingWindow();
             using var run = Session(null, () => native, step);
             run.Start(); run.Tick(); run.Tick();
-            LogAssert.Expect(LogType.Error, "Bootstrapper decision window failed; retrying with Native."); run.Tick();
-            LogAssert.Expect(LogType.Error, "Bootstrapper Native decision window failed; request retained."); run.Tick();
+            LogAssert.Expect(LogType.Error, "Bootstrap decision window failed; retrying with Native."); run.Tick();
+            LogAssert.Expect(LogType.Error, "Bootstrap Native decision window failed; request retained."); run.Tick();
             var request = run.Snapshot.Decision; run.Tick(); run.Tick();
             Assert.That(run.Snapshot.Decision, Is.SameAs(request));
             Assert.That(run.Completed.IsCompleted, Is.False);
@@ -149,7 +149,7 @@ namespace RiseOn.Bootstrapper.Tests {
             return new BootSession(5, new BootPlan(new[] { (step.GetType().FullName, step) }), window, native, () => 0);
         }
         private static BootFailure Failure() {
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrapper .* Vendor.Unrecognized/-98765"));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* Vendor.Unrecognized/-98765"));
             return new("Vendor.Unrecognized", "-98765", "Initialize", "Startup error", "A provider failed.", new[] { BootAction.Retry });
         }
     }

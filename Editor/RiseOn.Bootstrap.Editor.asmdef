@@ -1,0 +1,22 @@
+{
+  "name": "RiseOn.Bootstrap.Editor",
+  "rootNamespace": "RiseOn.Bootstrap.Editor",
+  "references": [
+    "RiseOn.Bootstrap",
+    "RiseOn.Bootstrap.CommonSteps",
+    "RiseOn.Bootstrap.Loading",
+    "RiseOn.Bootstrap.Decisions",
+    "RiseOn.Core.Editor",
+    "Sirenix.OdinInspector.Attributes",
+    "UnityEngine.UI",
+    "Sirenix.OdinInspector.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "versionDefines": [],
+  "autoReferenced": true
+}

@@ -10,7 +10,7 @@ internal static class SandboxCompileProbe {
         var result = new Result();
         try {
             if (EditorUtility.scriptCompilationFailed) throw new Exception("Sandbox scripts failed to compile.");
-            var expected = new[] { "RiseOn.Bootstrapper", "RiseOn.Bootstrapper.Editor", "RiseOn.Bootstrapper.Loading", "RiseOn.Bootstrapper.CommonSteps", "RiseOn.Bootstrapper.Decisions", "RiseOn.Bootstrapper.Decisions.Android", "RiseOn.Bootstrapper.Decisions.IOS" };
+            var expected = new[] { "RiseOn.Bootstrap", "RiseOn.Bootstrap.Editor", "RiseOn.Bootstrap.Loading", "RiseOn.Bootstrap.CommonSteps", "RiseOn.Bootstrap.Decisions", "RiseOn.Bootstrap.Decisions.Android", "RiseOn.Bootstrap.Decisions.IOS" };
             var assemblies = CompilationPipeline.GetAssemblies();
             foreach (var name in expected) {
                 var assembly = assemblies.Single(x => x.name == name);

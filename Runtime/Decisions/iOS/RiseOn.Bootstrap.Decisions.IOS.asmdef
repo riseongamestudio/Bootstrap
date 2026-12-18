@@ -1,0 +1,16 @@
+{
+  "name": "RiseOn.Bootstrap.Decisions.IOS",
+  "rootNamespace": "RiseOn.Bootstrap.Decisions.IOS",
+  "references": [
+    "RiseOn.Bootstrap",
+    "RiseOn.Bootstrap.Decisions"
+  ],
+  "includePlatforms": [
+    "iOS",
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "autoReferenced": true
+}

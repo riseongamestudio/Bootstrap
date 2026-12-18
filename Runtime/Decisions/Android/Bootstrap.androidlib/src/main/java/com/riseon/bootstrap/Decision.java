@@ -1,4 +1,4 @@
-package com.riseon.bootstrapper;
+package com.riseon.bootstrap;
 
 import android.app.Activity;
 import android.app.AlertDialog;

@@ -21,7 +21,7 @@ def main():
     if project == root or root in project.parents:
         raise ValueError('Use an isolated project outside the package repository.')
     manifest = json.loads((project/'Packages/manifest.json').read_text(encoding='utf-8-sig'))
-    location = manifest['dependencies']['com.riseon.bootstrapper']
+    location = manifest['dependencies']['com.riseon.bootstrap']
     if not location.startswith('file:'):
         raise ValueError('Use a sandbox with a local package copy.')
     package = (project/'Packages'/location[5:]).resolve()

@@ -1,6 +1,6 @@
-# RiseOn Bootstrapper
+# RiseOn Bootstrap
 
-Typed application startup steps with dependencies, readable state, loading progress, and recovery decisions. Package `com.riseon.bootstrapper`, namespace `RiseOn.Bootstrapper`.
+Typed application startup steps with dependencies, readable state, loading progress, and recovery decisions. Package `com.riseon.bootstrap`, namespace `RiseOn.Bootstrap`.
 
 ## Contents
 
@@ -16,28 +16,28 @@ Typed application startup steps with dependencies, readable state, loading progr
 
 - Unity 6000.3.
 - Licensed [Odin Inspector](https://odininspector.com).
-- `com.riseon.utils` 6.1.3, `com.unity.ugui` 2.0.0, LitMotion 2.0.2, and the Unity UI modules listed in `package.json`.
+- `com.riseon.core` 7.0.0, `com.unity.ugui` 2.0.0, LitMotion 2.0.2, and the Unity UI modules listed in `package.json`.
 
 ## Installation
 
 <!-- riseon:self-install -->
 ```json
-{"dependencies":{"com.riseon.bootstrapper":"4.0.3"}}
+{"dependencies":{"com.riseon.bootstrap":"5.0.0"}}
 ```
 <!-- /riseon:self-install -->
 
-Git: `https://github.com/riseongamestudio/Bootstrapper.git`  
-Local: `"com.riseon.bootstrapper": "file:D:/path/to/Bootstrapper"`.
+Git: `https://github.com/riseongamestudio/Bootstrap.git`  
+Local: `"com.riseon.bootstrap": "file:D:/path/to/Bootstrap"`.
 
 ## Overview
 
-Configure profiles at Project Settings > RiseOn > Bootstrapper. `BootSdk` owns the session, step graph, readiness, loading view, and recovery decisions across supported platforms; scene ownership remains with the scene package.
+Configure profiles at Project Settings > RiseOn > Bootstrap. `BootstrapSdk` owns the session, step graph, readiness, loading view, and recovery decisions across supported platforms; scene ownership remains with the scene package.
 
 Catalog registration includes assemblies whose step types have no incoming scene reference. The generator supplies the assembly linker marker and reuses an existing declaration. Keep configured disabled rows: missing registrations remain profile errors.
 
 ## Quick start
 
-Create Bootstrapper settings, define profiles and steps, then activate one profile once. Use `declaration.Requires(...)` for dependencies and `BootSdk.Completed` for blocking readiness.
+Create Bootstrap settings, define profiles and steps, then activate one profile once. Use `declaration.Requires(...)` for dependencies and `BootstrapSdk.Completed` for blocking readiness.
 
 ## Components
 

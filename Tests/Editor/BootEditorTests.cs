@@ -1,11 +1,11 @@
 ﻿using System.Linq;
 using NUnit.Framework;
-using RiseOn.Bootstrapper.Editor;
-using RiseOn.Bootstrapper.Testing;
+using RiseOn.Bootstrap.Editor;
+using RiseOn.Bootstrap.Testing;
 using UnityEditor;
 using UnityEngine.TestTools;
 
-namespace RiseOn.Bootstrapper.Tests {
+namespace RiseOn.Bootstrap.Tests {
     [PrebuildSetup(typeof(BootTestSetup))]
     public class BootEditorTests {
         [Test] public void GeneratedProductionCatalogContainsSharedStepsAcrossAssemblies() {
@@ -28,11 +28,11 @@ namespace RiseOn.Bootstrapper.Tests {
         }
 
         [Test] public void CatalogDoesNotOwnSceneLoading() {
-            Assert.That(BootPlan.Catalog().nodes.Any(x => x.step.GetType().Assembly.GetName().Name.StartsWith("RiseOn.Bootstrapper") && x.step.Lane is "SceneQueue"), Is.False);
+            Assert.That(BootPlan.Catalog().nodes.Any(x => x.step.GetType().Assembly.GetName().Name.StartsWith("RiseOn.Bootstrap") && x.step.Lane is "SceneQueue"), Is.False);
         }
 
         [Test] public void SettingsButtonCreatesCanonicalAssetAndIsIdempotent() {
-            const string path = "Assets/RiseOn/Bootstrapper/Resources/RiseOnBootstrapperSettings.asset";
+            const string path = "Assets/RiseOn/Bootstrap/Resources/RiseOnBootstrapperSettings.asset";
             var existed = System.IO.File.Exists(path);
             try {
                 BootSettingsProvider.CreateAsset();
@@ -45,15 +45,15 @@ namespace RiseOn.Bootstrapper.Tests {
         }
 
         [Test] public void TestBuildMarkerDoesNotConstructTheRealAppPlan() {
-            var previous = BootSdk.testMarker;
+            var previous = BootstrapSdk.testMarker;
             var calls = 0;
             const string Id = "IsolatedTest:ThrowingOwner";
             BootCatalog.editor.Add(Id, new BootCatalog.Entry { id = Id, factory = () => { calls++; throw new System.InvalidOperationException("Real SDK settings must not be read in an isolated test build."); } });
             try {
-                BootSdk.testMarker = () => true;
+                BootstrapSdk.testMarker = () => true;
                 new BootValidator().OnPreprocessBuild(null);
                 Assert.That(calls, Is.Zero);
-            } finally { BootSdk.testMarker = previous; BootCatalog.editor.Remove(Id); }
+            } finally { BootstrapSdk.testMarker = previous; BootCatalog.editor.Remove(Id); }
         }
 
         [Test] public void FrozenRunSettingsLeaveTheOwnerAssetEditable() {

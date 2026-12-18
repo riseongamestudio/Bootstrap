@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     public sealed class BootStepSnapshot {
         public string Id { get; internal set; }
         public string Name { get; internal set; }

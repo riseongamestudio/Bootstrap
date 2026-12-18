@@ -5,8 +5,8 @@ using UnityEngine;
 using Image = UnityEngine.UI.Image;
 using UnityEngine.UIElements;
 
-namespace RiseOn.Bootstrapper.Tests {
-    [UnityEngine.TestTools.PrebuildSetup("RiseOn.Bootstrapper.Testing.BootTestSetup")]
+namespace RiseOn.Bootstrap.Tests {
+    [UnityEngine.TestTools.PrebuildSetup("RiseOn.Bootstrap.Testing.BootTestSetup")]
     public class BootThemeTests {
         [Test] public void CustomDecisionThemeChangesWithoutCallingThePlatformReader() {
             var root = new GameObject("Custom decision theme", typeof(UIDocument), typeof(ThemeDecisionFixture));

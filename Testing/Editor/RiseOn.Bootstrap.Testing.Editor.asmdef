@@ -1,10 +1,13 @@
 {
-  "name": "RiseOn.Bootstrapper.Testing",
-  "rootNamespace": "RiseOn.Bootstrapper.Testing",
+  "name": "RiseOn.Bootstrap.Testing.Editor",
+  "rootNamespace": "RiseOn.Bootstrap.Testing.Editor",
   "references": [
-    "RiseOn.Bootstrapper"
+    "RiseOn.Bootstrap",
+    "RiseOn.Bootstrap.Testing"
   ],
-  "includePlatforms": [],
+  "includePlatforms": [
+    "Editor"
+  ],
   "defineConstraints": [
     "ODIN_INSPECTOR",
     "UNITY_INCLUDE_TESTS"

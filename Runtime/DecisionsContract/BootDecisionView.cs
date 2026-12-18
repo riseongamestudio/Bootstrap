@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     [RequireComponent(typeof(UIDocument))]
     public abstract class BootDecisionView : MonoBehaviour, IBootDecisionWindow {
         public UIDocument Document => GetComponent<UIDocument>();

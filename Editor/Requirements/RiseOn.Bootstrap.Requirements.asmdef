@@ -1,6 +1,6 @@
 {
-  "name": "RiseOn.Bootstrapper.Requirements",
-  "rootNamespace": "RiseOn.Bootstrapper.Requirements",
+  "name": "RiseOn.Bootstrap.Requirements",
+  "rootNamespace": "RiseOn.Bootstrap.Requirements",
   "references": [],
   "includePlatforms": [
     "Editor"

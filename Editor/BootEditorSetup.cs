@@ -4,28 +4,34 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEditor;
-using UnityEditor.ProjectWindowCallback;
+#if UNITY_6000_7_OR_NEWER
+using CreationAction = UnityEditor.ProjectWindowCallback.AssetCreationEndAction;
+using CreationId = UnityEngine.EntityId;
+#else
+using CreationAction = UnityEditor.ProjectWindowCallback.EndNameEditAction;
+using CreationId = System.Int32;
+#endif
 using UnityEngine;
 
-namespace RiseOn.Bootstrapper.Editor {
+namespace RiseOn.Bootstrap.Editor {
     [InitializeOnLoad]
     internal static class BootEditorSetup {
         static BootEditorSetup() {
-            BootSdk.simulations = Simulations;
-            BootSdk.editorSceneGuid = () => SessionState.GetString("RiseOn.Bootstrapper.InitialSceneGuid", "");
-            EditorApplication.pauseStateChanged += state => BootSdk.SetPaused(state is PauseState.Paused);
+            BootstrapSdk.simulations = Simulations;
+            BootstrapSdk.editorSceneGuid = () => SessionState.GetString("RiseOn.Bootstrap.InitialSceneGuid", "");
+            EditorApplication.pauseStateChanged += state => BootstrapSdk.SetPaused(state is PauseState.Paused);
             EditorApplication.playModeStateChanged += state => {
                 if (state is PlayModeStateChange.ExitingEditMode) {
-                    SessionState.SetString("RiseOn.Bootstrapper.InitialSceneGuid", InitialSceneGuid());
-                    if (BootSdk.testMarker?.Invoke() is true) return;
+                    SessionState.SetString("RiseOn.Bootstrap.InitialSceneGuid", InitialSceneGuid());
+                    if (BootstrapSdk.testMarker?.Invoke() is true) return;
                     var errors = BootValidator.Errors().ToArray();
                     if (errors.Length > 0) {
-                        foreach (var error in errors) Debug.LogError("Bootstrapper configuration: " + error);
+                        foreach (var error in errors) Debug.LogError("Bootstrap configuration: " + error);
                         EditorApplication.isPlaying = false;
                         return;
                     }
                 }
-                if (state is PlayModeStateChange.ExitingPlayMode) BootSdk.Stop();
+                if (state is PlayModeStateChange.ExitingPlayMode) BootstrapSdk.Stop();
             };
         }
         internal static string InitialSceneGuid() {
@@ -34,18 +40,18 @@ namespace RiseOn.Bootstrapper.Editor {
             return AssetDatabase.AssetPathToGUID(path);
         }
         private static Dictionary<string, (int, double)> Simulations() {
-            return BootCatalog.editor.Keys.ToDictionary(x => x, x => (EditorPrefs.GetInt("RiseOn.Bootstrapper.Simulation." + x), 10d));
+            return BootCatalog.editor.Keys.ToDictionary(x => x, x => (EditorPrefs.GetInt("RiseOn.Bootstrap.Simulation." + x), 10d));
         }
         [MenuItem("Assets/Create/RiseOn/Boot Step", false, 100)]
         private static void CreateStep() {
-            const string source = "Packages/com.riseon.bootstrapper/Editor/Templates/BootStepTemplate.cs.txt";
-            if (!File.Exists(source)) throw new InvalidOperationException("The Bootstrapper step template is missing.");
-            ProjectWindowUtil.StartNameEditingIfProjectWindowExists(0, ScriptableObject.CreateInstance<CreateBootStepAction>(), "StartupStep.cs", EditorGUIUtility.IconContent("cs Script Icon").image as Texture2D, source);
+            const string source = "Packages/com.riseon.bootstrap/Editor/Templates/BootStepTemplate.cs.txt";
+            if (!File.Exists(source)) throw new InvalidOperationException("The Bootstrap step template is missing.");
+            ProjectWindowUtil.StartNameEditingIfProjectWindowExists(default(CreationId), ScriptableObject.CreateInstance<CreateBootStepAction>(), "StartupStep.cs", EditorGUIUtility.IconContent("cs Script Icon").image as Texture2D, source);
         }
     }
 
-    internal sealed class CreateBootStepAction : EndNameEditAction {
-        public override void Action(int instanceId, string pathName, string resourceFile) {
+    internal sealed class CreateBootStepAction : CreationAction {
+        public override void Action(CreationId instanceId, string pathName, string resourceFile) {
             var name = Path.GetFileNameWithoutExtension(pathName);
             if (!System.Text.RegularExpressions.Regex.IsMatch(name, "^[A-Za-z_][A-Za-z0-9_]*$")) throw new ArgumentException("Choose a valid C# class name.");
             var settingsPath = Path.Combine(Path.GetDirectoryName(pathName), name + "Settings.cs");

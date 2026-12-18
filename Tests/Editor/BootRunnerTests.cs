@@ -4,11 +4,11 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
-using RiseOn.Bootstrapper.Testing;
+using RiseOn.Bootstrap.Testing;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace RiseOn.Bootstrapper.Tests {
+namespace RiseOn.Bootstrap.Tests {
     internal enum TestStage { Prepare, Finish }
     internal class FakeStep : BootStep {
         internal readonly BootStepSettings settings = new();
@@ -92,7 +92,7 @@ namespace RiseOn.Bootstrapper.Tests {
         }
         [TestCase(BootOutcome.Skipped)] [TestCase(BootOutcome.NotApplicable)] [TestCase(BootOutcome.Degraded)] [TestCase(BootOutcome.Failed)] [TestCase(BootOutcome.Canceled)]
         public void OutcomeDoesNotImplyDependencyReadiness(BootOutcome outcome) {
-            if (outcome is BootOutcome.Canceled) LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrapper .* /Canceled"));
+            if (outcome is BootOutcome.Canceled) LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* /Canceled"));
             var a = new FakeStep { execute = (_, _) => Task.FromResult(Result(outcome)) }; var b = new OtherStep { dependency = a };
             using var run = new BootHarness(new FakeWindow(), a, b); run.Start(); run.Tick(); run.Tick();
             Assert.That(b.runs, Is.Zero); Assert.That(run.Completed.IsCompleted, Is.False);
@@ -149,7 +149,7 @@ namespace RiseOn.Bootstrapper.Tests {
         }
         [Test] public void InvalidFractionRejectsNonfiniteAndOutOfRangeValues() {
             foreach (var value in new[] { float.NaN, float.PositiveInfinity, -1f, 2f }) {
-                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrapper .* Managed/System.ArgumentOutOfRangeException"));
+                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* Managed/System.ArgumentOutOfRangeException"));
                 var a = new FakeStep { execute = (context, _) => { context.Progress(value); return Task.FromResult(BootResult.Succeeded()); } };
                 using var run = new BootHarness(new FakeWindow(), a); run.Start(); run.Tick(); Assert.That(run.Snapshot.Steps[0].Result.Outcome, Is.EqualTo(BootOutcome.Failed));
             }
@@ -165,6 +165,6 @@ namespace RiseOn.Bootstrapper.Tests {
             var worker = Task.Run(() => captured.Progress(.5f)); while (!worker.IsCompleted) yield return null;
             Assert.That(run.Snapshot.Steps[0].Fraction, Is.Null); run.Tick(); Assert.That(run.Snapshot.Steps[0].Fraction, Is.EqualTo(.5f));
         }
-        private static BootFailure Failure() { LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrapper .* Vendor.Unrecognized/-98765")); return new("Vendor.Unrecognized", "-98765", "Initialize", "Startup error", "A provider failed.", new[] { BootAction.Retry, BootAction.Continue }); }
+        private static BootFailure Failure() { LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* Vendor.Unrecognized/-98765")); return new("Vendor.Unrecognized", "-98765", "Initialize", "Startup error", "A provider failed.", new[] { BootAction.Retry, BootAction.Continue }); }
     }
 }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace RiseOn.Bootstrapper {
+namespace RiseOn.Bootstrap {
     [Serializable]
     public struct BootProfileId : IEquatable<BootProfileId> {
         internal const string DefaultGuid = "00000000000000000000000000000001";

@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
-namespace RiseOn.Bootstrapper.Tests {
+namespace RiseOn.Bootstrap.Tests {
     [PrebuildSetup(typeof(Testing.BootTestSetup))]
     public class BootLoadingTests {
         [Test] public void VisualNeverLeadsTargetAndDropsAfterRetry() {

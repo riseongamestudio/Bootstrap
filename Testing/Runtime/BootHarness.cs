@@ -2,7 +2,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace RiseOn.Bootstrapper.Testing {
+namespace RiseOn.Bootstrap.Testing {
     public sealed class BootHarness : IDisposable {
         private readonly BootSession session;
         private double time;

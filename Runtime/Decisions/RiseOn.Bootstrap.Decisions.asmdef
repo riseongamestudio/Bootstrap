@@ -1,10 +1,10 @@
 {
-  "name": "RiseOn.Bootstrapper.Decisions",
-  "rootNamespace": "RiseOn.Bootstrapper.Decisions",
+  "name": "RiseOn.Bootstrap.Decisions",
+  "rootNamespace": "RiseOn.Bootstrap.Decisions",
   "references": [
-    "RiseOn.Bootstrapper",
+    "RiseOn.Bootstrap",
     "LitMotion",
-    "RiseOn.Utils"
+    "RiseOn.Core"
   ],
   "includePlatforms": [],
   "defineConstraints": [

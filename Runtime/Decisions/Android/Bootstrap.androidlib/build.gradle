@@ -1,6 +1,6 @@
 apply plugin: 'com.android.library'
 android {
-    namespace 'com.riseon.bootstrapper'
+    namespace 'com.riseon.bootstrap'
     compileSdkVersion 35
     defaultConfig {
         minSdkVersion 24

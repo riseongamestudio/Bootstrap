@@ -1,6 +1,6 @@
 {
-  "name": "RiseOn.Bootstrapper",
-  "rootNamespace": "RiseOn.Bootstrapper",
+  "name": "RiseOn.Bootstrap",
+  "rootNamespace": "RiseOn.Bootstrap",
   "references": [],
   "includePlatforms": [],
   "defineConstraints": [

@@ -1,13 +1,13 @@
 ﻿using System.IO;
 using System.Linq;
 using NUnit.Framework;
-using RiseOn.Bootstrapper.Editor;
+using RiseOn.Bootstrap.Editor;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
 
-namespace RiseOn.Bootstrapper.Tests {
+namespace RiseOn.Bootstrap.Tests {
     public class BootProfileSceneTests {
         private const string Folder = "Assets/BootProfileSceneTests";
         [Test] public void EditorUsesActiveSceneAndHonorsExplicitPlayModeStartSceneWithoutChangingIt() {

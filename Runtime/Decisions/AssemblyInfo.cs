@@ -1,5 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
-[assembly: InternalsVisibleTo("RiseOn.Bootstrapper.Decisions.Android")]
-[assembly: InternalsVisibleTo("RiseOn.Bootstrapper.Decisions.IOS")]
-[assembly: InternalsVisibleTo("RiseOn.Bootstrapper.Editor.Tests")]
-[assembly: InternalsVisibleTo("RiseOn.Bootstrapper.Tests")]
+[assembly: InternalsVisibleTo("RiseOn.Bootstrap.Decisions.Android")]
+[assembly: InternalsVisibleTo("RiseOn.Bootstrap.Decisions.IOS")]
+[assembly: InternalsVisibleTo("RiseOn.Bootstrap.Editor.Tests")]
+[assembly: InternalsVisibleTo("RiseOn.Bootstrap.Tests")]

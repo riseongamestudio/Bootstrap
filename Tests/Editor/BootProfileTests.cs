@@ -2,7 +2,7 @@
 using System.Linq;
 using NUnit.Framework;
 
-namespace RiseOn.Bootstrapper.Tests {
+namespace RiseOn.Bootstrap.Tests {
     public class BootProfileTests {
         [SetUp] public void Setup() { BootCatalog.RegisterStages(new[] { TestStage.Prepare, TestStage.Finish }, new[] { "Prepare", "Finish" }); }
         [Test] public void WaitingBeforeActivationThrowsInsteadOfCreatingAnUnboundedWait() {
@@ -25,7 +25,7 @@ namespace RiseOn.Bootstrapper.Tests {
             var profile = BootProfileSettings.Default();
             var schedule = profile.Edit("service", step); schedule.FailureTitle = "Localized title"; schedule.FailureMessage = "Localized message";
             using var session = new BootSession(1, new BootPlan(new[] { ("service", (BootStep)step) }, profile), new FakeWindow(), () => null);
-            UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Error, "Bootstrapper service, attempt 1: Vendor/Network");
+            UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Error, "Bootstrap service, attempt 1: Vendor/Network");
             session.Start(); session.Tick(); session.Tick();
             Assert.That(session.Snapshot.Decision.Title, Is.EqualTo("Localized title"));
             Assert.That(session.Snapshot.Decision.Message, Is.EqualTo("Localized message"));

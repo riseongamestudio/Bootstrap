@@ -1,7 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -18,7 +18,7 @@ internal static class BootBatchProbe {
             var background = root.AddComponent<Image>(); background.color = new Color(.035f, .055f, .09f);
             var track = Image("Progress track", root.transform, new Color(.16f, .2f, .27f), new Vector2(0, -50), new Vector2(720, 14));
             var fill = Image("Progress", track.transform, new Color(.28f, .72f, .95f), Vector2.zero, new Vector2(720, 14));
-            fill.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Packages/com.riseon.bootstrapper/Runtime/Loading/Progress.png");
+            fill.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Packages/com.riseon.bootstrap/Runtime/Loading/Progress.png");
             if (fill.sprite == null) throw new InvalidOperationException("The package progress sprite is missing.");
             fill.type = UnityEngine.UI.Image.Type.Filled; fill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal; fill.fillAmount = 0;
             var stage = Text("Stage", root.transform, "Preparing", new Vector2(0, 25), 36);
@@ -29,13 +29,13 @@ internal static class BootBatchProbe {
             component.FindProperty("percent").objectReferenceValue = percent;
             component.FindProperty("group").objectReferenceValue = root.GetComponent<CanvasGroup>();
             component.ApplyModifiedPropertiesWithoutUndo();
-            const string prefab = "Packages/com.riseon.bootstrapper/Runtime/Loading/BootLoading.prefab";
+            const string prefab = "Packages/com.riseon.bootstrap/Runtime/Loading/BootLoading.prefab";
             PrefabUtility.SaveAsPrefabAsset(root, prefab);
             UnityEngine.Object.DestroyImmediate(root);
             AssetDatabase.SaveAssets();
-            var catalog = typeof(BootSdk).Assembly.GetType("RiseOn.Bootstrapper.BootCatalog");
-            File.WriteAllText("../probe-result.json", JsonUtility.ToJson(new Result { ok = true, prefab = prefab, catalog = catalog != null, assemblies = AppDomain.CurrentDomain.GetAssemblies().Where(x => x.GetName().Name.StartsWith("RiseOn.Bootstrapper")).Select(x => x.GetName().Name).ToArray() }, true));
-            SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrapper");
+            var catalog = typeof(BootstrapSdk).Assembly.GetType("RiseOn.Bootstrap.BootCatalog");
+            File.WriteAllText("../probe-result.json", JsonUtility.ToJson(new Result { ok = true, prefab = prefab, catalog = catalog != null, assemblies = AppDomain.CurrentDomain.GetAssemblies().Where(x => x.GetName().Name.StartsWith("RiseOn.Bootstrap")).Select(x => x.GetName().Name).ToArray() }, true));
+            SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrap");
             EditorApplication.delayCall += () => {
                 try {
                     var window = Resources.FindObjectsOfTypeAll<EditorWindow>().FirstOrDefault(x => x.GetType().Name is "SettingsWindow");
