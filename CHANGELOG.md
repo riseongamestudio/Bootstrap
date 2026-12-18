@@ -2,7 +2,23 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version according to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [6.0.2] - 2026-12-18
+
+- Remove the direct uGUI registry dependency; Bootstrap uses UI Toolkit and Unity built-in UI references.
+
+
+## [6.0.1] - 2026-12-17
+
+- **Breaking:** Unity 6000.7.0f1 is now the minimum supported Editor version.
+
+## [5.0.0] - 2026-12-16
+
+### Changed
+
+- Breaking rename for `com.riseon.bootstrap@5.0.0`: replace package ID `com.riseon.bootstrapper` with `com.riseon.bootstrap`. Use namespace `RiseOn.Bootstrap` and `BootstrapSdk`. Update assembly references and singular RiseOn settings/resource paths together. No compatibility aliases are provided.
+- Settings group registered steps and recovery actions, fold complex profile/scene rows, show read-only step sources, and provide profile/status-text duplication through context menus. Runtime scheduling and profile-key transactions are unchanged.
+- Preserve actual UnityEngine.UI assembly references and the applied loading-sprite importer metadata.
+- Reject reserved C# keywords before either Boot Step template script is written. Ordinary and contextual class names remain valid.
 
 ### Changed
 
@@ -103,3 +119,5 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version accordi
 - The prefab progress bar shows the correct amount of fill; Error group updates revision and recovery for all errors of the same root.
 - Undo/Redo refreshes plan/validation; error button leads to field, asset or Build Profile; The report has a general timeline and details for each attempt.
 - The test suite runs with both projects without settings and projects with settings; Avoid the wrong Reset callback when creating temporary settings.
+
+

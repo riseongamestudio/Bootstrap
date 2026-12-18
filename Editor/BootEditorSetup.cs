@@ -4,13 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEditor;
-#if UNITY_6000_7_OR_NEWER
-using CreationAction = UnityEditor.ProjectWindowCallback.AssetCreationEndAction;
-using CreationId = UnityEngine.EntityId;
-#else
-using CreationAction = UnityEditor.ProjectWindowCallback.EndNameEditAction;
-using CreationId = System.Int32;
-#endif
 using UnityEngine;
 
 namespace RiseOn.Bootstrap.Editor {
@@ -46,21 +39,38 @@ namespace RiseOn.Bootstrap.Editor {
         private static void CreateStep() {
             const string source = "Packages/com.riseon.bootstrap/Editor/Templates/BootStepTemplate.cs.txt";
             if (!File.Exists(source)) throw new InvalidOperationException("The Bootstrap step template is missing.");
-            ProjectWindowUtil.StartNameEditingIfProjectWindowExists(default(CreationId), ScriptableObject.CreateInstance<CreateBootStepAction>(), "StartupStep.cs", EditorGUIUtility.IconContent("cs Script Icon").image as Texture2D, source);
+            ProjectWindowUtil.StartNameEditingIfProjectWindowExists(default(UnityEngine.EntityId), ScriptableObject.CreateInstance<CreateBootStepAction>(), "StartupStep.cs", EditorGUIUtility.IconContent("cs Script Icon").image as Texture2D, source);
         }
     }
 
-    internal sealed class CreateBootStepAction : CreationAction {
-        public override void Action(CreationId instanceId, string pathName, string resourceFile) {
+    internal sealed class CreateBootStepAction : UnityEditor.ProjectWindowCallback.AssetCreationEndAction {
+        public override void Action(UnityEngine.EntityId instanceId, string pathName, string resourceFile) {
             var name = Path.GetFileNameWithoutExtension(pathName);
-            if (!System.Text.RegularExpressions.Regex.IsMatch(name, "^[A-Za-z_][A-Za-z0-9_]*$")) throw new ArgumentException("Choose a valid C# class name.");
+            if (!BootSettingsAuthoring.IsValidStepName(name)) throw new ArgumentException("Choose a valid C# class name that does not conflict with generated methods or namespaces.");
             var settingsPath = Path.Combine(Path.GetDirectoryName(pathName), name + "Settings.cs");
             var settingsTemplate = Path.Combine(Path.GetDirectoryName(resourceFile), "BootStepSettingsTemplate.cs.txt");
             if (File.Exists(pathName) || File.Exists(settingsPath)) throw new IOException("A step or settings script with this name already exists.");
             var step = Encode(File.ReadAllText(resourceFile).Replace("#SCRIPTNAME#", name));
             var settings = Encode(File.ReadAllText(settingsTemplate).Replace("#SCRIPTNAME#", name));
-            File.WriteAllBytes(settingsPath, settings);
-            File.WriteAllBytes(pathName, step);
+            BootDeclarationGuard.EnsureAvailable(name, resourceFile);
+            // CreateNew protects existing scripts even if another writer wins after preflight.
+            // Roll back only files opened by this action when either creation/write fails.
+            var createdSettings = false;
+            var createdStep = false;
+            try {
+                using (var settingsFile = new FileStream(settingsPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+                    createdSettings = true;
+                    using (var stepFile = new FileStream(pathName, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
+                        createdStep = true;
+                        settingsFile.Write(settings, 0, settings.Length);
+                        stepFile.Write(step, 0, step.Length);
+                    }
+                }
+            } catch {
+                if (createdStep) File.Delete(pathName);
+                if (createdSettings) File.Delete(settingsPath);
+                throw;
+            }
             AssetDatabase.Refresh();
 
             static byte[] Encode(string content) {

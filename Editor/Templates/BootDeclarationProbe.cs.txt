@@ -1,0 +1,42 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+// Compiled on demand with the current Unity installation's Roslyn. This is a
+// declaration check, so unresolved references and pending imports are harmless.
+internal static class BootDeclarationProbe {
+    public sealed class Source {
+        public string Path;
+        public string Text;
+        public string[] Defines;
+    }
+    public sealed class Request {
+        public string[] Names;
+        public Source[] Sources;
+    }
+    private static int Main(string[] args) {
+        try {
+            var request = JsonSerializer.Deserialize<Request>(File.ReadAllText(args[0]), new JsonSerializerOptions { IncludeFields = true });
+            foreach (var source in request.Sources) {
+                var parse = new CSharpParseOptions(LanguageVersion.Latest, preprocessorSymbols: source.Defines ?? Array.Empty<string>());
+                var tree = CSharpSyntaxTree.ParseText(source.Text, parse, source.Path);
+                var compilation = CSharpCompilation.Create("BootDeclarations", new[] { tree });
+                foreach (var name in request.Names) {
+                    foreach (var member in compilation.GlobalNamespace.GetMembers(name)) {
+                        if (member is INamedTypeSymbol type && (type.Arity != 0 || type.DeclaringSyntaxReferences.Any(r => r.GetSyntax() is MemberDeclarationSyntax syntax && syntax.Modifiers.Any(m => m.ValueText == "file")))) continue;
+                        Console.Error.WriteLine("A global declaration '" + name + "' already exists in " + source.Path + ". Choose another step name.");
+                        return 2;
+                    }
+                }
+            }
+            return 0;
+        } catch (Exception error) {
+            Console.Error.WriteLine(error.GetType().Name + ": " + error.Message);
+            return 3;
+        }
+    }
+}

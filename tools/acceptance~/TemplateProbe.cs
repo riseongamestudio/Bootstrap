@@ -16,8 +16,8 @@ internal static class TemplateProbe {
     public static void Generate() {
         try {
             var type = AppDomain.CurrentDomain.GetAssemblies().Single(x => x.GetName().Name is "RiseOn.Bootstrap.Editor").GetType("RiseOn.Bootstrap.Editor.CreateBootStepAction");
-            var action = (CreationAction)ScriptableObject.CreateInstance(type);
-            action.Action(default(CreationId), "Assets/StartupProbe.cs", "Packages/com.riseon.bootstrap/Editor/Templates/BootStepTemplate.cs.txt");
+            var action = (UnityEditor.ProjectWindowCallback.AssetCreationEndAction)ScriptableObject.CreateInstance(type);
+            action.Action(default(UnityEngine.EntityId), "Assets/StartupProbe.cs", "Packages/com.riseon.bootstrap/Editor/Templates/BootStepTemplate.cs.txt");
             UnityEngine.Object.DestroyImmediate(action);
             EditorApplication.Exit(0);
         } catch (Exception error) { Fail(error); }

@@ -1,8 +1,5 @@
-using RiseOn.Bootstrap;
-using UnityEngine;
-
-[CreateAssetMenu(fileName = "#SCRIPTNAME#Settings", menuName = "RiseOn/#SCRIPTNAME# Settings")]
-public sealed class #SCRIPTNAME#Settings : ScriptableObject {
-    private static #SCRIPTNAME#Settings current;
-    public static #SCRIPTNAME#Settings Current => current != null ? current : current = Resources.Load<#SCRIPTNAME#Settings>(nameof(#SCRIPTNAME#Settings)) ?? throw new System.InvalidOperationException("Create #SCRIPTNAME#Settings in a Resources folder.");
+[global::UnityEngine.CreateAssetMenu(fileName = "#SCRIPTNAME#Settings", menuName = "RiseOn/#SCRIPTNAME# Settings")]
+public sealed class @#SCRIPTNAME#Settings : global::UnityEngine.ScriptableObject {
+    private static global::@#SCRIPTNAME#Settings current;
+    public static global::@#SCRIPTNAME#Settings Current => current != null ? current : current = global::UnityEngine.Resources.Load<global::@#SCRIPTNAME#Settings>(nameof(@#SCRIPTNAME#Settings)) ?? throw new global::System.InvalidOperationException("Create #SCRIPTNAME#Settings in a Resources folder.");
 }

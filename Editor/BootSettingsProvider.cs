@@ -20,6 +20,7 @@ namespace RiseOn.Bootstrap.Editor {
         private UnityEngine.UIElements.VisualElement root;
         private string selected;
         private static BootSettingsProvider active;
+        private int pickRevision;
         private static string pendingStep;
         private string focus;
         private bool navigate;
@@ -30,6 +31,7 @@ namespace RiseOn.Bootstrap.Editor {
         [MenuItem("RiseOn/Bootstrap", priority = 1000)]
         internal static void Open() { SettingsService.OpenProjectSettings(Path); }
         public override void OnActivate(string searchContext, UnityEngine.UIElements.VisualElement rootElement) {
+            pickRevision++;
             active = this;
             root = rootElement;
             Undo.undoRedoPerformed += Refresh;
@@ -39,6 +41,7 @@ namespace RiseOn.Bootstrap.Editor {
             if (pendingStep != null) { Select(pendingStep); pendingStep = null; }
         }
         public override void OnDeactivate() {
+            pickRevision++;
             try { Leave(EditorUtility.DisplayDialog); }
             catch (Exception error) { Debug.LogError("Bootstrap profile keys remain unapplied: " + error.Message); }
             if (ReferenceEquals(active, this)) active = null;
@@ -111,65 +114,11 @@ namespace RiseOn.Bootstrap.Editor {
                     Mark(null, nameof(BootSettings.loadingSortingOrder));
                     var loadingOrder = EditorGUI.IntField(FieldRect(new GUIContent("Loading sorting order", "Loading sorting order: default 10000, in the boot/cover band.")), settings.loadingSortingOrder);
                     if (loadingOrder != settings.loadingSortingOrder) Change(settings, () => settings.loadingSortingOrder = loadingOrder);
-                    Mark(null, nameof(BootSettings.shaders));
-                    DrawShaders(settings);
                 }
             }
-            var total = plan.nodes.Where(x => x.settings.Enabled && !x.settings.Background).Sum(x => (double)x.settings.Weight);
-            foreach (var node in plan.nodes) {
-                using var section = Section.Foldout("Bootstrap.Step." + profileId + "." + node.id, BootPageRules.Caption(node.step.Name), BootPageRules.Caption(node.step.Name) + ": " + node.step.Owner, open: selected == node.id);
-                GUI.Label(section.BarValue, node.settings.Enabled ? node.settings.Background ? "Background" : "Blocking" : "Disabled", Section.CutLabel);
-                if (!section.Open) continue;
-                EditorGUILayout.LabelField("Owner", node.step.Owner, Section.CutLabel);
-                EditorGUILayout.LabelField("Ready order", (plan.nodes.IndexOf(node) + 1).ToString() + " · independent steps may overlap", Section.CutLabel);
-                if (Profile == null) continue;
-                var original = Profile.Resolve(node.id, node.step);
-                var owner = settings;
-                Mark(node.id, "Owner");
-                EditorGUILayout.LabelField("Profile", Profile.name, Section.CutLabel);
-                EditorGUI.BeginChangeCheck();
-                Mark(node.id, "Enabled");
-                var enabled = EditorGUILayout.Toggle("Enabled", original.Enabled);
-                Mark(node.id, "Background");
-                var background = EditorGUILayout.Toggle("Background", original.Background);
-                var show = original.ShowBackgroundErrors;
-                if (background) {
-                    EditorGUI.indentLevel++;
-                    show = EditorGUILayout.Toggle("Show errors in game", show);
-                    EditorGUI.indentLevel--;
-                }
-                Mark(node.id, "Weight");
-                var weight = EditorGUILayout.FloatField(new GUIContent("Weight", "Positive plan weight; this is not an estimated duration."), original.Weight);
-                if (original.Enabled && !original.Background) EditorGUILayout.LabelField("Loading contribution", total > 0 ? (100d * original.Weight / total).ToString("0.#") + "%" : "Invalid weights");
-                Mark(node.id, "SlowSeconds");
-                var slow = EditorGUILayout.FloatField(new GUIContent("Slow warning (seconds)", "A warning flag only. It never retries, skips, or completes work."), original.SlowSeconds);
-                if (EditorGUI.EndChangeCheck()) ChangeStep(node, original, () => { original.Enabled = enabled; original.Background = background; original.Weight = weight; original.SlowSeconds = slow; original.ShowBackgroundErrors = show; });
-                if (node.declaration.blockingSteps) EditorGUILayout.HelpBox("Gameplay handoff waits for every enabled blocking step. Configure startup requirements with Enabled and Background; dependencies are automatic. A blocking step cannot run after this handoff.", MessageType.Info);
-                foreach (var dependency in node.dependencies.Where(x => !original.After.Contains(x.id))) EditorGUILayout.LabelField("Required", BootPageRules.Caption(dependency.step.Name), Section.CutLabel);
-                DrawPredecessors(node, original);
-                DrawStages(node, original);
-                Mark(node.id, nameof(BootStepSettings.FailureTitle));
-                var title = EditorGUILayout.TextField("Error title", original.FailureTitle);
-                Mark(node.id, nameof(BootStepSettings.FailureMessage));
-                var message = EditorGUILayout.TextField("Error message", original.FailureMessage);
-                Mark(node.id, nameof(BootStepSettings.WaitingText));
-                var waiting = EditorGUILayout.TextField("Player-wait text", original.WaitingText);
-                if (title != original.FailureTitle || message != original.FailureMessage || waiting != original.WaitingText) ChangeStep(node, original, () => { original.FailureTitle = title; original.FailureMessage = message; original.WaitingText = waiting; });
-                foreach (BootAction action in Enum.GetValues(typeof(BootAction))) {
-                    Mark(node.id, "Actions");
-                    var allowed = original.Actions.Contains(action);
-                    var chosen = EditorGUILayout.Toggle("Allow " + action, allowed);
-                    if (chosen != allowed) ChangeStep(node, original, () => { if (chosen) original.Actions.Add(action); else original.Actions.Remove(action); });
-                    if (!chosen) continue;
-                    EditorGUI.indentLevel++;
-                    Mark(node.id, "Actions." + action + ".Label");
-                    var text = EditorGUILayout.TextField("Button label", original.Label(action));
-                    if (text != original.Label(action)) ChangeStep(node, original, () => { if (action is BootAction.Retry) original.RetryText = text; else if (action is BootAction.Continue) original.ContinueText = text; else original.SkipText = text; });
-                    EditorGUI.indentLevel--;
-                }
-                foreach (var editor in BootEditorCatalog.editors.Where(x => x.Supports(node.step))) editor.Draw(node.step);
-                ChoiceFieldUtility.Value(new GUIContent("Editor simulation"), new[] { ("Normal", 0), ("Failure", 1), ("Slow", 2) }, EditorPrefs.GetInt("RiseOn.Bootstrap.Simulation." + node.id), value => EditorPrefs.SetInt("RiseOn.Bootstrap.Simulation." + node.id, value));
-            }
+            Mark(null, nameof(BootSettings.shaders));
+            DrawShaders(settings);
+            DrawRegisteredSteps();
             using (var section = Section.Foldout("Bootstrap.Report", "Latest run", "Includes unfinished attempts and background work.")) {
                 if (section.Open) {
                     var report = BootstrapSdk.Report;
@@ -224,12 +173,17 @@ namespace RiseOn.Bootstrap.Editor {
             if (active != null) { active.Refresh(); active.Select(pendingStep ?? node.id); pendingStep = null; }
         }
         internal void Select(string step, string field = "Owner") {
+            SessionState.SetBool("Bootstrap.Steps", true);
             selected = step; focus = (step ?? "Startup") + "." + field; navigate = true;
             GUIUtility.keyboardControl = 0;
             SessionState.SetBool(step == null ? (field is "Profiles" ? "Bootstrap.Profiles" : field is "SceneProfiles" ? "Bootstrap.SceneProfiles" : "Bootstrap.Common") : "Bootstrap.Step." + profileId + "." + step, true);
             if (step == null && field == nameof(BootSettings.shaders)) SessionState.SetBool("Bootstrap.Shaders", true);
             if (step != null) {
                 var prefix = "Bootstrap.Step." + profileId + "." + step;
+                if (field.StartsWith("Actions", StringComparison.Ordinal)) {
+                    SessionState.SetBool(prefix + ".Actions", true);
+                    foreach (BootAction action in Enum.GetValues(typeof(BootAction))) SessionState.SetBool(prefix + ".Action." + action, true);
+                }
                 if (field == "After") SessionState.SetBool(prefix + ".After", true);
                 if (field.StartsWith("Stages", StringComparison.Ordinal)) {
                     SessionState.SetBool(prefix + ".Stages", true);
@@ -268,12 +222,84 @@ namespace RiseOn.Bootstrap.Editor {
                 if (entry == null) Profile.steps.Add(new BootProfileStep { id = node.id, settings = edited.Copy() });
             });
         }
+
+        private readonly SectionRows registeredRows = new();
+        private void DrawRegisteredSteps() {
+            using var section = Section.Foldout("Bootstrap.Steps", "Registered steps", "Generated dependency order. Independent steps may overlap; execution order cannot be dragged.", padded: false, showArrow: plan.nodes.Count > 0, onFold: (open, all) => { if (all) foreach (var node in plan.nodes) SetStepExpanded(node, open); });
+            if (!section.Open) return;
+            var total = plan.nodes.Where(x => x.settings.Enabled && !x.settings.Background).Sum(x => (double)x.settings.Weight);
+            registeredRows.Draw(plan.nodes.Count, i => {
+                var node = plan.nodes[i];
+                var state = node.settings.Enabled ? node.settings.Background ? "Background" : "Blocking" : "Disabled";
+                if (ItemHeader("Bootstrap.Step." + profileId + "." + node.id, BootPageRules.Caption(node.step.Name), selected == node.id, state, onFold: (open, all) => { if (all) SetStepExpanded(node, open); })) DrawStep(node, total);
+            }, "No steps registered.", marksFirstRow: true);
+        }
+        private void SetStepExpanded(BootNode node, bool open) {
+            var prefix = "Bootstrap.Step." + profileId + "." + node.id;
+            SessionState.SetBool(prefix, open);
+            foreach (var list in new[] { "After", "Stages", "Actions" }) SessionState.SetBool(prefix + "." + list, open);
+            foreach (var stage in node.settings.Stages) {
+                SessionState.SetBool(prefix + ".Stages." + stage.Key, open);
+                SessionState.SetBool(prefix + ".Stages." + stage.Key + ".Text", open);
+            }
+            foreach (BootAction action in Enum.GetValues(typeof(BootAction))) SessionState.SetBool(prefix + ".Action." + action, open);
+        }
+        private void DrawStep(BootNode node, double total) {
+                ScriptUtility.Field(new GUIContent("Script", node.step.Owner), node.step.GetType());
+                EditorGUILayout.LabelField("Owner", node.step.Owner, Section.CutLabel);
+                EditorGUILayout.LabelField("Ready order", (plan.nodes.IndexOf(node) + 1).ToString() + " · independent steps may overlap", Section.CutLabel);
+                if (Profile == null) return;
+                var original = Profile.Resolve(node.id, node.step);
+                Mark(node.id, "Owner");
+                EditorGUILayout.LabelField("Profile", Profile.name, Section.CutLabel);
+                EditorGUI.BeginChangeCheck();
+                Mark(node.id, "Enabled");
+                var enabled = EditorGUILayout.Toggle("Enabled", original.Enabled);
+                Mark(node.id, "Background");
+                var background = EditorGUILayout.Toggle("Background", original.Background);
+                var show = original.ShowBackgroundErrors;
+                if (background) {
+                    show = EditorGUILayout.Toggle("Show errors in game", show);
+                }
+                Mark(node.id, "Weight");
+                var weight = EditorGUILayout.FloatField(new GUIContent("Weight", "Positive plan weight; this is not an estimated duration."), original.Weight);
+                if (original.Enabled && !original.Background) EditorGUILayout.LabelField("Loading contribution", total > 0 ? (100d * original.Weight / total).ToString("0.#") + "%" : "Invalid weights");
+                Mark(node.id, "SlowSeconds");
+                var slow = EditorGUILayout.FloatField(new GUIContent("Slow warning (seconds)", "A warning flag only. It never retries, skips, or completes work."), original.SlowSeconds);
+                if (EditorGUI.EndChangeCheck()) ChangeStep(node, original, () => { original.Enabled = enabled; original.Background = background; original.Weight = weight; original.SlowSeconds = slow; original.ShowBackgroundErrors = show; });
+                if (node.declaration.blockingSteps) EditorGUILayout.HelpBox("Gameplay handoff waits for every enabled blocking step. Configure startup requirements with Enabled and Background; dependencies are automatic. A blocking step cannot run after this handoff.", MessageType.Info);
+                foreach (var dependency in node.dependencies.Where(x => !original.After.Contains(x.id))) EditorGUILayout.LabelField("Required", BootPageRules.Caption(dependency.step.Name), Section.CutLabel);
+                DrawPredecessors(node, original);
+                DrawStages(node, original);
+                Mark(node.id, nameof(BootStepSettings.FailureTitle));
+                var title = EditorGUILayout.TextField("Error title", original.FailureTitle);
+                Mark(node.id, nameof(BootStepSettings.FailureMessage));
+                var message = EditorGUILayout.TextField("Error message", original.FailureMessage);
+                Mark(node.id, nameof(BootStepSettings.WaitingText));
+                var waiting = EditorGUILayout.TextField("Player-wait text", original.WaitingText);
+                if (title != original.FailureTitle || message != original.FailureMessage || waiting != original.WaitingText) ChangeStep(node, original, () => { original.FailureTitle = title; original.FailureMessage = message; original.WaitingText = waiting; });
+                DrawActions(node, original);
+                foreach (var editor in BootEditorCatalog.editors.Where(x => x.Supports(node.step))) editor.Draw(node.step);
+                ChoiceFieldUtility.Value(new GUIContent("Editor simulation"), new[] { ("Normal", 0), ("Failure", 1), ("Slow", 2) }, EditorPrefs.GetInt("RiseOn.Bootstrap.Simulation." + node.id), value => EditorPrefs.SetInt("RiseOn.Bootstrap.Simulation." + node.id, value));
+        }
+        private Func<bool> CaptureProfilePick(BootSettings settings) {
+            var revision = pickRevision;
+            var profiles = settings.profiles;
+            return () => ReferenceEquals(active, this) && revision == pickRevision && GUI.enabled && settings
+                && settings == BootSettings.Current && ReferenceEquals(settings.profiles, profiles);
+        }
+
         private void DrawProfiles(BootSettings settings) {
             using (new Section("Activation", "One profile configures the app's only boot run. Pack registrations are read-only.")) {
                 var auto = EditorGUILayout.Toggle("Auto start", settings.autoStart);
                 if (auto != settings.autoStart) Change(settings, () => settings.autoStart = auto);
                 var choices = settings.profiles.Select(x => (x.name, x.id)).ToArray();
-                ChoiceFieldUtility.Value(new GUIContent("Unassigned scenes"), choices, settings.defaultProfile, value => Change(settings, () => settings.defaultProfile = value));
+                var canPick = CaptureProfilePick(settings);
+                var original = settings.defaultProfile;
+                ChoiceFieldUtility.Value(new GUIContent("Unassigned scenes"), choices, original, value => {
+                    if (!canPick() || settings.defaultProfile != original || !settings.profiles.Any(profile => profile.id == value)) return;
+                    Change(settings, () => settings.defaultProfile = value);
+                });
             }
             DrawProfileList(settings);
             using (var section = Section.Foldout("Bootstrap.ProfileKeys", "Profile keys", "Apply the typed API after reviewing profile membership and names.")) {

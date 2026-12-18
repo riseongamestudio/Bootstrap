@@ -43,7 +43,7 @@ namespace RiseOn.Bootstrap.Tests {
             var next = BootEditorOverlay.Show(Request(), replacement.Token);
             for (var i = 0; i < 4; i++) yield return null;
             Assert.That(task.IsCanceled, Is.True);
-            Assert.That(Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None).Length, Is.Zero);
+            Assert.That(Object.FindObjectsByType<EventSystem>().Length, Is.Zero);
             Submit();
             var deadline = Time.realtimeSinceStartupAsDouble + 5;
             while (!next.IsCompleted && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
@@ -57,7 +57,7 @@ namespace RiseOn.Bootstrap.Tests {
         [UnityTearDown] public IEnumerator Cleanup() {
             // Let cancellation callbacks run before removing a failed test's objects.
             yield return null;
-            foreach (var root in Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None).Where(x => x.name is "Bootstrap Native dialog (Editor)" or "Bootstrap dialog input" or "Scene dialog input")) Object.Destroy(root);
+            foreach (var root in Object.FindObjectsByType<GameObject>().Where(x => x.name is "Bootstrap Native dialog (Editor)" or "Bootstrap dialog input" or "Scene dialog input")) Object.Destroy(root);
             yield return null;
         }
 
@@ -86,9 +86,9 @@ namespace RiseOn.Bootstrap.Tests {
             Assert.That(run.Snapshot.Decision.AffectedSteps.Count, Is.EqualTo(2));
             Assert.That(run.Answer(old, BootAction.Retry), Is.False);
             for (var i = 0; i < 4; i++) yield return null;
-            Assert.That(Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None).Count(x => x.name is "Bootstrap Native dialog (Editor)"), Is.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<UIDocument>().Count(x => x.name is "Bootstrap Native dialog (Editor)"), Is.EqualTo(1));
             Assert.That(EventSystem.current, Is.SameAs(input), "Replacement must retain the input it borrowed.");
-            Assert.That(Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None).Length, Is.EqualTo(sceneInput ? 1 : 0));
+            Assert.That(Object.FindObjectsByType<EventSystem>().Length, Is.EqualTo(sceneInput ? 1 : 0));
             first.result = second.result = Task.FromResult(BootResult.Succeeded());
             Submit();
             var deadline = Time.realtimeSinceStartupAsDouble + 5;
