@@ -8,7 +8,11 @@ namespace RiseOn.Bootstrap.Editor {
     [InitializeOnLoad]
     internal static class BootstrapIssueProviderRegistration {
         static BootstrapIssueProviderRegistration() {
-            ProviderRegistry.Register(new BootstrapIssueProvider());
+            Revision.RegisterContext("bootstrap.authoring", BootstrapAction.AuthoringState);
+            var actions = new List<ICoreAction>();
+            ProviderRegistry.Register<EmptyActionInput>(new BootstrapAction(BootstrapAction.Create), actions);
+            ProviderRegistry.Register<EmptyActionInput>(new BootstrapAction(BootstrapAction.ApplyProfiles), actions);
+            ProviderRegistry.Register(new BootstrapIssueProvider(), actions.ToArray());
         }
     }
     /// <summary>Read-only projection of existing validation; repeated subjects are aggregated by rule.</summary>

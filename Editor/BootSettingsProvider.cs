@@ -333,8 +333,8 @@ namespace RiseOn.Bootstrap.Editor {
         internal static void CreateAsset() {
             var settings = BootSettings.Current;
             if (AssetDatabase.Contains(settings)) return;
-            const string directory = "Assets/RiseOn/Bootstrap/Resources";
-            const string path = directory + "/" + BootSettings.ResourcePath + ".asset";
+            const string directory = BootstrapAction.SettingsDirectory;
+            const string path = BootstrapAction.SettingsPath;
             if (System.IO.File.Exists(path)) throw new InvalidOperationException("A different asset already exists at " + path);
             System.IO.Directory.CreateDirectory(directory);
             AssetDatabase.Refresh();
