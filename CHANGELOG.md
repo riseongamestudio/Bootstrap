@@ -14,6 +14,13 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version accordi
 
 - Publish the Odin Inspector 4 gate migration for Unity 6000.7.
 
+## [6.0.12] - 2026-12-20
+
+- Add typed headless Bootstrap settings creation and profile Apply actions through the Core AI CLI, with complete output paths, stale-plan checks and idempotent retries. Profile renames/removals fail before interactive caller analysis.
+- Share exact generated profile bytes with production Apply and preserve the last checkpoint on no-op requests.
+- Add NUnit coverage for action discovery, strict input, collision safety, read-only previews, byte parity and stale authoring/files/checkpoints.
+- Pin lint and release workflows to verified UPM tooling `f1e29294282e631523e2fdf76ae2eb377dcba9ce`.
+
 ## [6.0.11] - 2026-12-19
 
 - Update the Unity 6.7 dependency closure to Core 8.0.19.
