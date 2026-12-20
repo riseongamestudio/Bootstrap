@@ -4,16 +4,6 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version accordi
 
 ## [Unreleased]
 
-- Publish this patch with the full UPM tooling commit 1640fe3.
-
-- Publish the corrected package version for the immutable release tag.
-
-- Publish this patch with the corrected UPM release workflow pin.
-
-- Publish the Odin Inspector 4 gate migration with the refreshed release tooling pin.
-
-- Publish the Odin Inspector 4 gate migration for Unity 6000.7.
-
 ## [6.0.12] - 2026-12-20
 
 - Add typed headless Bootstrap settings creation and profile Apply actions through the Core AI CLI, with complete output paths, stale-plan checks and idempotent retries. Profile renames/removals fail before interactive caller analysis.
