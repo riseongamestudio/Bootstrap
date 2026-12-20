@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -89,7 +89,7 @@ namespace RiseOn.Bootstrap.Editor {
             driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var diagnostics);
             foreach (var generated in driver.GetRunResult().Results.SelectMany(result => result.GeneratedSources)) {
                 if (generated.HintName is not "RiseOn.Bootstrap.Catalog.g.cs") throw new Exception(name + ": unexpected generated output basename " + generated.HintName);
-                if (generated.SourceText.ToString().Contains("RiseOn.Bootstrap")) throw new Exception(name + ": stale generated namespace identity");
+                if (generated.SourceText.ToString().Contains("RiseOn.Bootstrapper")) throw new Exception(name + ": stale generated namespace identity");
             }
             if (diagnostic != null) {
                 if (!diagnostics.Any(x => x.Id == diagnostic)) throw new Exception(name + ": expected " + diagnostic);
