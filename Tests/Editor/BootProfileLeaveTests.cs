@@ -56,7 +56,9 @@ namespace RiseOn.Bootstrap.Tests {
             } finally {
                 owner.profiles = profiles; owner.defaultProfile = previousDefault; owner.scenes = scenes;
                 foreach (var path in files) {
-                    if (before[path] == null) File.Delete(path);
+                    if (before[path] == null) {
+                        if (File.Exists(path)) File.Delete(path);
+                    }
                     else { System.IO.Directory.CreateDirectory(Path.GetDirectoryName(path)); File.WriteAllBytes(path, before[path]); }
                 }
                 UnityEditor.EditorUtility.SetDirty(owner);

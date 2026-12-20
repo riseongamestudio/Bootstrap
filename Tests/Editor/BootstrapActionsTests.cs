@@ -39,7 +39,13 @@ namespace RiseOn.Bootstrap.Editor.Tests {
                 if (!dirty) EditorUtility.ClearDirty(owner);
             }
             foreach (var entry in before) {
-                if (entry.Value == null) File.Delete(entry.Key);
+                // Some outputs (notably Library/RiseOn/Bootstrap/Revert.json) have
+                // no parent directory when Preview failed before Apply created it.
+                // Deleting an absent file must not turn a test cleanup into a test
+                // failure or touch any caller-owned input.
+                if (entry.Value == null) {
+                    if (File.Exists(entry.Key)) File.Delete(entry.Key);
+                }
                 else { System.IO.Directory.CreateDirectory(Path.GetDirectoryName(entry.Key)); File.WriteAllBytes(entry.Key, entry.Value); }
             }
             foreach (var directory in folders.OrderByDescending(path => path.Length))
