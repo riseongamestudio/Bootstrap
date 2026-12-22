@@ -60,6 +60,27 @@ Create Bootstrap settings, define profiles and steps, then activate one profile 
 
 Headless setup exposes typed `bootstrap.settings.create` and `bootstrap.profiles.apply` through the Core AI CLI. See the [preview/apply contract](Editor/README.md#headless-ai-cli).
 
+```csharp
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using RiseOn.Bootstrap;
+using UnityEngine;
+
+public sealed class GameStartStep : BootStep {
+    public override BootStepSettings CreateDefaults() => new();
+
+    public override void Declare(BootDeclaration declaration) => declaration.RequiresBlockingSteps();
+
+    public override UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
+        Debug.Log("The game is ready to start.");
+        return UniTask.FromResult(BootResult.Succeeded());
+    }
+
+    // Add GameStartStep to a boot profile in Project Settings. Any code can wait for boot:
+    public static async UniTask WaitAsync() => await BootstrapSdk.WhenReady();
+}
+```
+
 ## Components
 
 The child READMEs cover step declarations, the runner, loading view, common steps, generator, testing harness, and acceptance tools.
