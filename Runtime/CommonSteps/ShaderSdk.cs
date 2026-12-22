@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace RiseOn.Bootstrap {
@@ -16,11 +16,11 @@ namespace RiseOn.Bootstrap {
                 if (BootSettings.Current.shaders.Count is 0) yield return "Choose at least one shader variant collection.";
                 if (BootSettings.Current.shaders.Exists(x => x == null)) yield return "A shader variant collection is missing.";
             }
-            public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
+            public override async UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
                 context.Begin(Stage.Warmup);
                 var collections = BootSettings.Session.shaders.ToArray();
                 for (var i = 0; i < collections.Length; i++) {
-                    token.ThrowIfCancellationRequested(); collections[i].WarmUp(); context.Progress((i + 1f) / collections.Length); await context.NextFrame(token);
+                    token.ThrowIfCancellationRequested(); collections[i].WarmUp(); context.Progress((i + 1f) / collections.Length); await context.NextFrameAsync(token);
                 }
                 return BootResult.Succeeded();
             }

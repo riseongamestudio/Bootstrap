@@ -2,6 +2,7 @@
   "name": "RiseOn.Bootstrap.Addressables",
   "rootNamespace": "RiseOn.Bootstrap.Addressables",
   "references": [
+    "UniTask",
     "RiseOn.Bootstrap",
     "Unity.Addressables",
     "Unity.ResourceManager"

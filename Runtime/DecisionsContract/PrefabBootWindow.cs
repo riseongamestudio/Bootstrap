@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -10,7 +11,7 @@ namespace RiseOn.Bootstrap {
         private readonly int sortingOrder;
         private readonly CancellationTokenSource lifetime = new();
         internal PrefabBootWindow(BootDecisionView prefab, int sortingOrder) { this.prefab = prefab; this.sortingOrder = sortingOrder; }
-        public async Task<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) {
+        public async UniTask<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) {
             using var cancel = CancellationTokenSource.CreateLinkedTokenSource(token, lifetime.Token);
             cancel.Token.ThrowIfCancellationRequested();
             var host = new GameObject("Bootstrap Decision View");
@@ -25,7 +26,7 @@ namespace RiseOn.Bootstrap {
                 panel.sortingOrder = sortingOrder;
                 document.panelSettings = panel;
                 host.SetActive(true);
-                var pending = view.ShowAsync(request, cancel.Token) ?? throw new InvalidOperationException("Decision View Custom returned no task.");
+                var pending = view.ShowAsync(request, cancel.Token).AsTask();
                 var canceled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 using var registration = cancel.Token.Register(() => canceled.TrySetResult(true));
                 if (await Task.WhenAny(pending, canceled.Task) != pending) {

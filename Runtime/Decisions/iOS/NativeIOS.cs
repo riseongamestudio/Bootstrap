@@ -4,6 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using AOT;
 using UnityEngine;
 using UnityEngine.Scripting;
@@ -24,7 +25,7 @@ namespace RiseOn.Bootstrap {
             NativeBootWindow.show = Show;
             BootAppearance.readDark = () => RiseOnBootIsDark() != 0;
         }
-        private static Task<BootAction> Show(BootDecisionRequest request, CancellationToken token) {
+        private static UniTask<BootAction> Show(BootDecisionRequest request, CancellationToken token) {
             var id = ++serial;
             var ready = new TaskCompletionSource<BootAction>(TaskCreationOptions.RunContinuationsAsynchronously);
             lock (pending) pending.Add(id, (request, ready));
@@ -33,7 +34,7 @@ namespace RiseOn.Bootstrap {
             catch { lock (pending) pending.Remove(id); throw; }
             var registration = token.Register(() => { RiseOnBootDismiss(id); lock (pending) pending.Remove(id); ready.TrySetCanceled(); });
             _ = ready.Task.ContinueWith(_ => registration.Dispose());
-            return ready.Task;
+            return ready.Task.AsUniTask();
         }
         [Preserve, MonoPInvokeCallback(typeof(Picked))]
         private static void Complete(long id, int index) {

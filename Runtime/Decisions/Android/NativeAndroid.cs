@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Scripting;
 
@@ -19,7 +20,7 @@ namespace RiseOn.Bootstrap {
                 return bridge.CallStatic<bool>("isDark", activity);
             };
         }
-        private static Task<BootAction> Show(BootDecisionRequest request, CancellationToken token) {
+        private static UniTask<BootAction> Show(BootDecisionRequest request, CancellationToken token) {
             var callback = new Callback(request);
             using var bridge = new AndroidJavaClass("com.riseon.bootstrap.Decision");
             using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
@@ -33,7 +34,7 @@ namespace RiseOn.Bootstrap {
                 callback.ready.TrySetCanceled();
             });
             _ = callback.ready.Task.ContinueWith(_ => registration.Dispose());
-            return callback.ready.Task;
+            return callback.ready.Task.AsUniTask();
         }
         [Preserve]
         private sealed class Callback : AndroidJavaProxy {

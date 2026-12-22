@@ -2,14 +2,14 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace RiseOn.Bootstrap {
     public abstract class BootStep {
         private static readonly List<WeakReference<BootStep>> instances = new();
         private TaskCompletionSource<BootResult> ready = NewReady();
-        private bool bound, included;
-        private Exception bindingError;
+        private bool bound;
         protected BootStep() { lock (instances) instances.Add(new(this)); }
         /// <summary>Creates pack defaults. Runtime scheduling belongs to the selected boot profile.</summary>
         public abstract BootStepSettings CreateDefaults();
@@ -18,34 +18,43 @@ namespace RiseOn.Bootstrap {
         public virtual string Lane => null;
         public virtual bool CanRetry => false;
         public abstract void Declare(BootDeclaration declaration);
-        public abstract Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token);
-        public virtual Task<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
+        public abstract UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token);
+        public virtual UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
             throw new InvalidOperationException("This step does not implement this recovery action.");
         }
         public virtual IEnumerable<string> Validate() { yield break; }
         public virtual IEnumerable<string> ValidateProfile(BootStepSettings settings, Func<BootStep, BootStepSettings> find) { yield break; }
 
-        /// <summary>Returns this attempt's outcome. Canceling the waiter leaves the app session running.</summary>
-        public Task<BootResult> WhenReady(CancellationToken token = default) {
-            if (!bound) throw new InvalidOperationException(BootstrapSdk.Session == null ? Name + ": boot has not been activated. Call BootstrapSdk.Start(profile), or wait until Auto has activated boot after the first scene loads." : Name + ": this step is not registered in the active boot run. Inspect BootstrapSdk.Report errors.");
-            if (!included) throw new InvalidOperationException(Name + ": this step is disabled in the active boot profile.");
-            if (bindingError != null) return Task.FromException<BootResult>(bindingError);
-            return token.CanBeCanceled ? Wait(ready.Task, token) : ready.Task;
+        /// <summary>This step's latest outcome, or null while it has not finished.</summary>
+        public BootResult Result => ready.Task.IsCompletedSuccessfully ? ready.Task.Result : null;
 
-            static async Task<BootResult> Wait(Task<BootResult> task, CancellationToken token) {
-                var canceled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-                using (token.Register(() => canceled.TrySetCanceled(token))) {
-                    if (await Task.WhenAny(task, canceled.Task) != task) await canceled.Task;
-                    return await task;
-                }
-            }
+        /// <summary>Waits for this step's outcome; it may be called before boot starts. A failed, disabled or unsupported step returns its outcome.
+        /// Canceling stops only this wait. A step that is not part of the running boot throws.</summary>
+        public UniTask<BootResult> WhenReady(CancellationToken token = default) {
+            if (token.IsCancellationRequested) return UniTask.FromCanceled<BootResult>(token);
+            if (Result is { } result) return UniTask.FromResult(result);
+            if (!bound && BootstrapSdk.Session != null) throw NotRegistered();
+            var wait = ready.Task.AsUniTask();
+            return token.CanBeCanceled ? wait.AttachExternalCancellation(token) : wait;
         }
+        private InvalidOperationException NotRegistered() => new(Name + ": this step is not registered in the running boot. Inspect BootstrapSdk.Report.Errors.");
         internal void ResetReady() {
             ready.TrySetResult(BootResult.Canceled("Attempt superseded"));
             ready = NewReady();
         }
-        internal void Bind(bool enabled, Exception error = null) { if (bound) ResetReady(); bound = true; included = enabled; bindingError = error; }
-        internal void ResetSession() { ResetReady(); bound = included = false; bindingError = null; }
+        internal void Bind(Exception error = null) {
+            if (bound) ResetReady();
+            bound = true;
+            if (error != null) SetReady(BootResult.Failed(new BootFailure("Bootstrap", "InvalidProfile", "Prepare", "Startup is not configured", error.Message, null, exception: error)));
+        }
+        internal void ResetSession() { ResetReady(); bound = false; }
+        /// <summary>Ends waits that began before boot started on steps the started boot does not contain.</summary>
+        internal static void RejectUnregistered() {
+            lock (instances) foreach (var instance in instances) if (instance.TryGetTarget(out var step) && !step.bound) {
+                step.ready.TrySetException(step.NotRegistered());
+                _ = step.ready.Task.Exception; // Observed: a step nobody waits for is not an error.
+            }
+        }
         internal static void ResetInstances() {
             lock (instances) {
                 for (var i = instances.Count - 1; i >= 0; i--) {

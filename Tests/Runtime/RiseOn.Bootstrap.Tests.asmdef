@@ -2,6 +2,7 @@
   "name": "RiseOn.Bootstrap.Tests",
   "rootNamespace": "RiseOn.Bootstrap.Tests",
   "references": [
+    "UniTask",
     "RiseOn.Bootstrap",
     "RiseOn.Bootstrap.CommonSteps",
     "RiseOn.Bootstrap.Loading",

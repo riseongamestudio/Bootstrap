@@ -2,6 +2,7 @@
   "name": "RiseOn.Bootstrap.Testing",
   "rootNamespace": "RiseOn.Bootstrap.Testing",
   "references": [
+    "UniTask",
     "RiseOn.Bootstrap"
   ],
   "includePlatforms": [],

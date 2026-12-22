@@ -2,6 +2,7 @@
   "name": "RiseOn.Bootstrap.Decisions.Android",
   "rootNamespace": "RiseOn.Bootstrap.Decisions.Android",
   "references": [
+    "UniTask",
     "RiseOn.Bootstrap",
     "RiseOn.Bootstrap.Decisions"
   ],

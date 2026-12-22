@@ -2,6 +2,7 @@
   "name": "RiseOn.Bootstrap.Loading",
   "rootNamespace": "RiseOn.Bootstrap.Loading",
   "references": [
+    "UniTask",
     "RiseOn.Bootstrap",
     "UnityEngine.UI",
     "LitMotion"

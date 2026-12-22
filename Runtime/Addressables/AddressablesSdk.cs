@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
@@ -12,7 +12,7 @@ namespace RiseOn.Bootstrap {
             public override BootStepSettings CreateDefaults() { return BootSettings.Stage("Initialize", "Preparing content"); }
             public override string Name => "Initialize Addressables";
             public override void Declare(BootDeclaration declaration) { declaration.Stages<Stage>(); }
-            public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
+            public override async UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
                 context.Begin(Stage.Initialize);
 #if UNITY_EDITOR
                 // Addressables is only installed: there is no content to prepare, and initializing it would log errors.
@@ -21,7 +21,7 @@ namespace RiseOn.Bootstrap {
 #endif
                 var handle = Addressables.InitializeAsync(false);
                 try {
-                    while (!handle.IsDone) { token.ThrowIfCancellationRequested(); context.Progress(handle.PercentComplete); await context.NextFrame(token); }
+                    while (!handle.IsDone) { token.ThrowIfCancellationRequested(); context.Progress(handle.PercentComplete); await context.NextFrameAsync(token); }
                     if (handle.Status is not AsyncOperationStatus.Succeeded) throw handle.OperationException ?? new InvalidOperationException("Addressables initialization failed.");
                     return BootResult.Succeeded();
                 } finally {

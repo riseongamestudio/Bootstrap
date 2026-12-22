@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using LitMotion;
 using UnityEditor;
 using UnityEngine;
@@ -10,10 +11,10 @@ using UnityEngine.UIElements;
 
 namespace RiseOn.Bootstrap {
     internal static class BootEditorOverlay {
-        internal static Task<BootAction> Show(BootDecisionRequest request, CancellationToken token) {
+        internal static UniTask<BootAction> Show(BootDecisionRequest request, CancellationToken token) {
             return Show(request, token, EditorUserBuildSettings.activeBuildTarget is BuildTarget.iOS, () => EditorGUIUtility.isProSkin);
         }
-        internal static Task<BootAction> Show(BootDecisionRequest request, CancellationToken token, bool ios, Func<bool> readDark) {
+        internal static UniTask<BootAction> Show(BootDecisionRequest request, CancellationToken token, bool ios, Func<bool> readDark) {
             token.ThrowIfCancellationRequested();
             var unityThread = SynchronizationContext.Current ?? throw new InvalidOperationException("Show a Boot decision on the Unity thread.");
             var ready = new TaskCompletionSource<BootAction>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -93,7 +94,7 @@ namespace RiseOn.Bootstrap {
             }, null));
             _ = ready.Task.ContinueWith(_ => registration.Dispose(), TaskScheduler.Default);
             fadeIn = LMotion.Create(0, 1, .2f).WithScheduler(MotionScheduler.UpdateIgnoreTimeScale).Bind(value => overlay.style.opacity = value);
-            return ready.Task;
+            return ready.Task.AsUniTask();
 
             void Close() {
                 if (closed) return;

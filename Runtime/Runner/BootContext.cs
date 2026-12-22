@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 
 namespace RiseOn.Bootstrap {
     public sealed class BootContext {
@@ -20,8 +20,8 @@ namespace RiseOn.Bootstrap {
             session.Post(attempt, () => session.Progress(attempt, fraction));
         }
         public void Indeterminate() { session.Post(attempt, () => session.Progress(attempt, null)); }
-        public Task NextFrame(CancellationToken token = default) { return session.NextFrame(attempt, token); }
+        public UniTask NextFrameAsync(CancellationToken token = default) { return session.NextFrame(attempt, token); }
         /// <summary>Serializes an SDK modal with Boot decisions. Dispose only after the native SDK reports dismissal.</summary>
-        public Task<IDisposable> WaitForPlayerAsync(CancellationToken token = default) { return session.WaitForPlayer(attempt, token); }
+        public UniTask<IDisposable> WaitForPlayerAsync(CancellationToken token = default) { return session.WaitForPlayer(attempt, token); }
     }
 }

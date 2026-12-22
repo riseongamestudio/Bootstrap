@@ -2,6 +2,7 @@
   "name": "RiseOn.Bootstrap.Decisions",
   "rootNamespace": "RiseOn.Bootstrap.Decisions",
   "references": [
+    "UniTask",
     "RiseOn.Bootstrap",
     "LitMotion",
     "RiseOn.Core"

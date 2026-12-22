@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 
 namespace RiseOn.Bootstrap {
     public interface IBootDecisionWindow {
-        Task<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token);
+        UniTask<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token);
     }
     public sealed class BootDecisionChoice {
         public BootAction Action { get; }

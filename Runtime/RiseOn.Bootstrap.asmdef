@@ -1,7 +1,9 @@
 {
   "name": "RiseOn.Bootstrap",
   "rootNamespace": "RiseOn.Bootstrap",
-  "references": [],
+  "references": [
+    "UniTask"
+  ],
   "includePlatforms": [],
   "defineConstraints": [
     "ODIN_INSPECTOR_4_1"

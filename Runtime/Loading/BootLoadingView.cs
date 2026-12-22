@@ -1,6 +1,6 @@
 ﻿using System.Linq;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using LitMotion;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,7 +20,7 @@ namespace RiseOn.Bootstrap {
         private string stageKey;
         private MotionHandle fade;
         public float Visual => visual;
-        internal static async Task ExitAllAsync(BootContext context, CancellationToken token) {
+        internal static async UniTask ExitAllAsync(BootContext context, CancellationToken token) {
             foreach (var view in FindObjectsByType<BootLoadingView>()) await view.ExitAsync(context, token);
         }
         protected virtual void Awake() {
@@ -58,10 +58,10 @@ namespace RiseOn.Bootstrap {
             var text = snapshot.Decision?.Message ?? (waiting ? selected?.WaitingText : selected?.Result?.Failure?.Message ?? (selected?.Text.Count > 0 ? selected.Text[textIndex % selected.Text.Count] : selected?.Name ?? "Ready"));
             if (stage != null && stage.text != text) stage.text = text;
         }
-        protected virtual async Task ExitAsync(BootContext context, CancellationToken token) {
+        protected virtual async UniTask ExitAsync(BootContext context, CancellationToken token) {
             if (group == null) group = GetComponent<CanvasGroup>();
             fade = LMotion.Create(group.alpha, 0, .2f).WithScheduler(MotionScheduler.UpdateIgnoreTimeScale).Bind(value => { if (group != null) group.alpha = value; });
-            try { while (fade.IsActive()) { token.ThrowIfCancellationRequested(); await context.NextFrame(token); } }
+            try { while (fade.IsActive()) { token.ThrowIfCancellationRequested(); await context.NextFrameAsync(token); } }
             finally { if (fade.IsActive()) fade.Cancel(); }
             if (group != null) group.blocksRaycasts = false;
         }

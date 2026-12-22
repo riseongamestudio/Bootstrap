@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.LowLevel;
 
@@ -15,7 +17,16 @@ namespace RiseOn.Bootstrap {
         private static int thread;
         internal static Func<string> editorSceneGuid;
         public static BootSnapshot Snapshot => session?.Snapshot;
-        public static Task Completed => run?.Completed ?? throw new InvalidOperationException("Boot has not been activated. Call BootstrapSdk.Start(profile), or let Auto activate after the first scene loads.");
+        private static TaskCompletionSource<BootRun> started = NewStart();
+        private static TaskCompletionSource<BootRun> NewStart() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+        /// <summary>True once every blocking step finished.</summary>
+        public static bool IsReady => run is { IsReady: true };
+        /// <summary>Waits until every blocking step finished; it may be called before boot starts.
+        /// Throws when the boot profile is invalid and cancels when the app session ends.</summary>
+        public static async UniTask WhenReady(CancellationToken token = default) {
+            var active = run ?? await started.Task.AsUniTask().AttachExternalCancellation(token);
+            await active.WhenReady(token);
+        }
         public static BootReport Report => session?.Report;
         internal static Func<bool> testMarker;
         internal static Func<System.Collections.Generic.Dictionary<string, (int Mode, double Delay)>> simulations;
@@ -24,7 +35,8 @@ namespace RiseOn.Bootstrap {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         internal static void Reset() {
             session?.Dispose(); session = null;
-            run = null; activating = catalogReady = false; thread = System.Threading.Thread.CurrentThread.ManagedThreadId;
+            started.TrySetCanceled(); started = NewStart();
+            run = null; activating = catalogReady = false; thread = Thread.CurrentThread.ManagedThreadId;
             SetLoop(false);
             BootCatalog.Reset(); BootSettings.Clear();
             testing = testMarker?.Invoke() ?? Resources.Load<TextAsset>("RiseOnBootstrapperTestRun") != null;
@@ -39,7 +51,7 @@ namespace RiseOn.Bootstrap {
 
         /// <summary>Activates the app's only boot run. Call on Unity's main thread after catalog registration.</summary>
         public static BootRun Start(BootProfileId profile) {
-            if (System.Threading.Thread.CurrentThread.ManagedThreadId != thread) throw new InvalidOperationException("Call BootstrapSdk.Start on Unity's main thread.");
+            if (Thread.CurrentThread.ManagedThreadId != thread) throw new InvalidOperationException("Call BootstrapSdk.Start on Unity's main thread.");
             if (!Application.isPlaying) throw new InvalidOperationException("BootstrapSdk.Start is available only while the app is running.");
             if (!catalogReady) throw new InvalidOperationException("Boot catalog registration has not completed. Call Start from Awake, Start, or later on Unity\'s main thread.");
             if (run != null) {
@@ -66,9 +78,11 @@ namespace RiseOn.Bootstrap {
                 } catch (Exception exception) { plan.errors.Add("Decision window construction failed: " + exception); }
                 session = new BootSession(++serial, plan, window, () => BootCatalog.native?.Invoke() ?? throw new InvalidOperationException("Native decision window is unavailable."), simulations: simulations?.Invoke(), profile: profile);
                 run = new BootRun(profile, session);
+                BootStep.RejectUnregistered();
                 foreach (var error in plan.errors) Debug.LogError("Bootstrap configuration: " + error);
                 SetLoop(true);
                 session.Start();
+                started.TrySetResult(run);
                 return run;
             } finally { activating = false; }
         }

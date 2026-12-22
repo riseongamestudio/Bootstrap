@@ -1,5 +1,5 @@
 ﻿using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -11,7 +11,7 @@ namespace RiseOn.Bootstrap {
         /// <summary>Return null to preserve authored styling; otherwise return the current light/dark preference.</summary>
         protected virtual bool? ReadTheme() { return BootAppearance.Read(); }
         private bool? dark;
-        public abstract Task<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token);
+        public abstract UniTask<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token);
         protected virtual void Update() {
             var value = ReadTheme();
             if (!value.HasValue || dark == value) return;

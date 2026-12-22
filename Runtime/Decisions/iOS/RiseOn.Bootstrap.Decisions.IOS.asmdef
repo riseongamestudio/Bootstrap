@@ -2,6 +2,7 @@
   "name": "RiseOn.Bootstrap.Decisions.IOS",
   "rootNamespace": "RiseOn.Bootstrap.Decisions.IOS",
   "references": [
+    "UniTask",
     "RiseOn.Bootstrap",
     "RiseOn.Bootstrap.Decisions"
   ],

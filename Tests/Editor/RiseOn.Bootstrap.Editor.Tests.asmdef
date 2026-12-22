@@ -2,6 +2,7 @@
   "name": "RiseOn.Bootstrap.Editor.Tests",
   "rootNamespace": "RiseOn.Bootstrap.Editor.Tests",
   "references": [
+    "UniTask",
     "RiseOn.Core.Editor",
     "RiseOn.Bootstrap",
     "RiseOn.Bootstrap.Editor",

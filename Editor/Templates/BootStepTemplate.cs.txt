@@ -12,7 +12,7 @@ public class @#SCRIPTNAME# : global::RiseOn.Bootstrap.BootStep {
         return settings;
     }
     public override void Declare(global::RiseOn.Bootstrap.BootDeclaration declaration) { declaration.Stages<global::@#SCRIPTNAME#Stage>(); }
-    public override global::System.Threading.Tasks.Task<global::RiseOn.Bootstrap.BootResult> ExecuteAsync(global::RiseOn.Bootstrap.BootContext context, global::System.Threading.CancellationToken token) {
+    public override global::Cysharp.Threading.Tasks.UniTask<global::RiseOn.Bootstrap.BootResult> ExecuteAsync(global::RiseOn.Bootstrap.BootContext context, global::System.Threading.CancellationToken token) {
         context.Begin(global::@#SCRIPTNAME#Stage.Initialize);
         token.ThrowIfCancellationRequested();
         throw new global::System.NotImplementedException("Implement this startup step before enabling it.");

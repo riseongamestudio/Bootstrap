@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace RiseOn.Bootstrap {
@@ -24,7 +25,7 @@ namespace RiseOn.Bootstrap {
         private sealed class Modal {
             internal Attempt attempt;
             internal CancellationToken token;
-            internal TaskCompletionSource<IDisposable> ready;
+            internal UniTaskCompletionSource<IDisposable> ready;
         }
         private sealed class Lease : IDisposable {
             private Action release;
@@ -36,7 +37,7 @@ namespace RiseOn.Bootstrap {
         private readonly Dictionary<BootNode, Attempt> current = new();
         private readonly List<Attempt> history = new();
         private readonly ConcurrentQueue<Action> posted = new();
-        private readonly List<(Attempt Attempt, CancellationToken Token, TaskCompletionSource<bool> Ready)> frames = new();
+        private readonly List<(Attempt Attempt, CancellationToken Token, UniTaskCompletionSource Ready)> frames = new();
         private readonly Queue<Modal> modals = new();
         private readonly CancellationTokenSource cancel = new();
         private readonly TaskCompletionSource<bool> completed;
@@ -93,26 +94,24 @@ namespace RiseOn.Bootstrap {
                 try { action(); } catch (Exception exception) { Fail(attempt, exception); }
             });
         }
-        internal Task NextFrame(Attempt attempt, CancellationToken token) {
-            var ready = new TaskCompletionSource<bool>();
-            if (disposed || !Current(attempt)) return Task.FromCanceled(new CancellationToken(true));
-            var registration = attempt.cancel.Token.Register(() => ready.TrySetCanceled());
-            var waiter = token.Register(() => ready.TrySetCanceled());
-            _ = ready.Task.ContinueWith(_ => { registration.Dispose(); waiter.Dispose(); }, TaskScheduler.Default);
+        internal async UniTask NextFrame(Attempt attempt, CancellationToken token) {
+            if (disposed || !Current(attempt)) throw new OperationCanceledException();
+            var ready = new UniTaskCompletionSource();
+            using var ended = attempt.cancel.Token.Register(() => ready.TrySetCanceled());
+            using var waiter = token.Register(() => ready.TrySetCanceled());
             posted.Enqueue(() => {
                 if (!Current(attempt) || token.IsCancellationRequested || attempt.cancel.IsCancellationRequested) ready.TrySetCanceled();
                 else frames.Add((attempt, token, ready));
             });
-            return ready.Task;
+            await ready.Task;
         }
-        internal Task<IDisposable> WaitForPlayer(Attempt attempt, CancellationToken token) {
-            var ready = new TaskCompletionSource<IDisposable>();
-            if (disposed || !Current(attempt)) return Task.FromCanceled<IDisposable>(new CancellationToken(true));
-            var registration = attempt.cancel.Token.Register(() => ready.TrySetCanceled());
-            var waiter = token.Register(() => ready.TrySetCanceled());
-            _ = ready.Task.ContinueWith(_ => { registration.Dispose(); waiter.Dispose(); }, TaskScheduler.Default);
+        internal async UniTask<IDisposable> WaitForPlayer(Attempt attempt, CancellationToken token) {
+            if (disposed || !Current(attempt)) throw new OperationCanceledException();
+            var ready = new UniTaskCompletionSource<IDisposable>();
+            using var ended = attempt.cancel.Token.Register(() => ready.TrySetCanceled());
+            using var waiter = token.Register(() => ready.TrySetCanceled());
             posted.Enqueue(() => modals.Enqueue(new Modal { attempt = attempt, ready = ready, token = token }));
-            return ready.Task;
+            return await ready.Task;
         }
         internal void Begin(Attempt attempt, Type type, long value) {
             var index = attempt.node.declaration.stages.FindIndex(x => x.type == type && x.value == value);
@@ -136,7 +135,7 @@ namespace RiseOn.Bootstrap {
             foreach (var frame in waiting) {
                 if (!Current(frame.Attempt) || frame.Token.IsCancellationRequested || frame.Attempt.cancel.IsCancellationRequested) frame.Ready.TrySetCanceled();
                 else if (paused) frames.Add(frame);
-                else frame.Ready.TrySetResult(true);
+                else frame.Ready.TrySetResult();
             }
             while (posted.TryDequeue(out var action)) action();
             if (!started || errors.Count > 0 && plan.errors.Count > 0) { Publish(); return; }
@@ -183,13 +182,13 @@ namespace RiseOn.Bootstrap {
             try {
                 if (simulations != null && simulations.TryGetValue(attempt.node.id, out var simulation) && simulation.Mode is not 0) {
                     var delay = simulation.Mode is 2 ? Math.Max(simulation.Delay, 2 * attempt.node.settings.SlowSeconds) : 0;
-                    attempt.task = Simulate(context, simulation.Mode, delay, attempt.cancel.Token);
-                } else attempt.task = attempt.node.step.ExecuteAsync(context, attempt.cancel.Token) ?? throw new InvalidOperationException("ExecuteAsync returned no task.");
+                    attempt.task = Simulate(context, simulation.Mode, delay, attempt.cancel.Token).AsTask();
+                } else attempt.task = attempt.node.step.ExecuteAsync(context, attempt.cancel.Token).AsTask();
             } catch (Exception exception) { Fail(attempt, exception); }
 
-            static async Task<BootResult> Simulate(BootContext context, int mode, double delay, CancellationToken token) {
+            static async UniTask<BootResult> Simulate(BootContext context, int mode, double delay, CancellationToken token) {
                 var start = context.ActiveSeconds;
-                while (context.ActiveSeconds - start < delay) await context.NextFrame(token);
+                while (context.ActiveSeconds - start < delay) await context.NextFrameAsync(token);
                 if (mode is 1) return BootResult.Failed(new("EditorSimulation", "Injected", "Execute", "Simulated failure", "This step is using the local Editor failure simulation.", new[] { BootAction.Retry }));
                 return BootResult.Succeeded("EditorSimulation");
             }
@@ -217,7 +216,7 @@ namespace RiseOn.Bootstrap {
             }
         }
         private void Reset(BootNode node, int number) {
-            node.step.Bind(node.settings.Enabled, plan.errors.Count > 0 ? new InvalidOperationException("Invalid boot profile: " + string.Join("; ", plan.errors)) : null);
+            node.step.Bind(plan.errors.Count > 0 ? new InvalidOperationException("Invalid boot profile: " + string.Join("; ", plan.errors)) : null);
             var attempt = new Attempt { node = node, number = number, state = BootState.Pending, fractions = new float?[node.declaration.stages.Count] };
             current[node] = attempt; history.Add(attempt);
             if (!node.settings.Enabled) Finish(attempt, BootResult.Skipped("Disabled in active profile"));
@@ -277,7 +276,7 @@ namespace RiseOn.Bootstrap {
         private void OpenDecision(bool useNative) {
             try {
                 var presenter = useNative || window == null ? nativeWindow ??= native() : window;
-                decisionTask = presenter.ShowAsync(decision, decisionCancel.Token) ?? throw new InvalidOperationException("Decision window returned no task.");
+                decisionTask = presenter.ShowAsync(decision, decisionCancel.Token).AsTask();
             }
             catch (Exception exception) { decisionTask = Task.FromException<BootAction>(exception); }
         }
@@ -297,7 +296,7 @@ namespace RiseOn.Bootstrap {
                 foreach (var owner in members) {
                     owner.node.step.ResetReady();
                     owner.settled = false; owner.state = BootState.Running; owner.result = null; owner.root = null;
-                    try { owner.task = owner.node.step.RecoverAsync(action, new BootContext(this, owner), owner.cancel.Token) ?? throw new InvalidOperationException("RecoverAsync returned no task."); }
+                    try { owner.task = owner.node.step.RecoverAsync(action, new BootContext(this, owner), owner.cancel.Token).AsTask(); }
                     catch (Exception exception) { Fail(owner, exception); }
                 }
             }
