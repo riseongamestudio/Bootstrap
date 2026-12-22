@@ -14,29 +14,39 @@ Typed application startup steps with dependencies, readable state, loading progr
 
 ## Requirements
 
-- Unity 6000.7.0f1.
-- Licensed [Odin Inspector](https://odininspector.com).
-| Dependency | Exact version | Purpose |
+| Dependency | Installation | Purpose |
 |---|---|---|
-| `com.riseon.core` | 8.0.19 | Shared Editor controls and runtime utilities |
-| `com.unity.ugui` | 2.7.0 | Loading prefab and progress images |
-| `com.annulusgames.lit-motion` | 2.0.2 | Loading-view motion |
-| `com.unity.modules.androidjni` | 1.0.0 | Android native decision bridge |
-| `com.unity.modules.imgui` | 1.0.0 | Project Settings authoring |
-| `com.unity.modules.uielements` | 1.0.0 | Decision UIDocument views |
-
-Addressables integration is optional and activates when `com.unity.addressables` 4.2.0 or newer is present. Bootstrap does not install Addressables. The licensed Odin Inspector plugin is required for Editor authoring.
+| Unity 6000.7.0f1 or newer | Unity Hub | Editor and builds |
+| [Odin Inspector](https://odininspector.com) 4.1 | By hand from the Asset Store, before this package | Editor controls; every RiseOn package requires it |
+| `com.riseon.core` | Automatic, RiseOn registry | Settings pages and shared utilities |
+| `com.unity.modules.androidjni` | Automatic, built into Unity | Android native decision dialog |
+| `com.unity.modules.imgui` | Automatic, built into Unity | Project Settings |
+| `com.annulusgames.lit-motion` | Automatic, OpenUPM registry | Loading view motion |
+| `com.cysharp.unitask` | Automatic, OpenUPM registry | Async API |
+| `com.unity.modules.uielements` | Automatic, built into Unity | Decision views |
+| `com.unity.addressables` | Optional, add it yourself | Turns on the Addressables integration |
 
 ## Installation
 
+Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep the registries and packages the project already has.
+
 <!-- riseon:self-install -->
 ```json
-{"dependencies":{"com.riseon.bootstrap":"6.0.12"}}
+{
+  "scopedRegistries": [
+    { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
+    { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames"] }
+  ],
+  "dependencies": {
+    "com.riseon.bootstrap": "6.0.12"
+  }
+}
 ```
 <!-- /riseon:self-install -->
 
-Git: `https://github.com/riseongamestudio/Bootstrap.git`  
-Local: `"com.riseon.bootstrap": "file:D:/path/to/Bootstrap"`.
+Git: in Package Manager, choose **Add package from git URL** and enter `https://github.com/riseongamestudio/Bootstrap.git`. Keep the registries above: the dependencies come from them.
+
+Local: set the dependency to a `file:` path, `"com.riseon.bootstrap": "file:D:/path/to/Bootstrap"`. Keep the registries above: the dependencies come from them.
 
 ## Overview
 
