@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -13,16 +14,11 @@ namespace RiseOn.Bootstrap.Editor {
             BootstrapSdk.simulations = Simulations;
             BootstrapSdk.editorSceneGuid = () => SessionState.GetString("RiseOn.Bootstrap.InitialSceneGuid", "");
             EditorApplication.pauseStateChanged += state => BootstrapSdk.SetPaused(state is PauseState.Paused);
+            // Step and dependency errors are logged by the boot run itself.
+            PlayCheck.Register("Bootstrap", BootSettingsProvider.Path, () => BootstrapSdk.testMarker?.Invoke() is true ? Array.Empty<string>() : BootValidator.ConfigurationErrors());
             EditorApplication.playModeStateChanged += state => {
                 if (state is PlayModeStateChange.ExitingEditMode) {
                     SessionState.SetString("RiseOn.Bootstrap.InitialSceneGuid", InitialSceneGuid());
-                    if (BootstrapSdk.testMarker?.Invoke() is true) return;
-                    var errors = BootValidator.Errors().ToArray();
-                    if (errors.Length > 0) {
-                        foreach (var error in errors) Debug.LogError("Bootstrap configuration: " + error);
-                        EditorApplication.isPlaying = false;
-                        return;
-                    }
                 }
                 if (state is PlayModeStateChange.ExitingPlayMode) BootstrapSdk.Stop();
             };
