@@ -49,6 +49,17 @@ namespace RiseOn.Bootstrap.Tests {
             } finally { Object.DestroyImmediate(root); }
         }
 
+        [Test] public void AParentCanvasKeepsItsSortingOrder() {
+            var parent = new GameObject("Game canvas", typeof(Canvas));
+            try {
+                parent.GetComponent<Canvas>().sortingOrder = 7;
+                var child = new GameObject("Loading view test", typeof(RectTransform));
+                child.transform.SetParent(parent.transform);
+                child.AddComponent<LoadingViewTest>().Wake();
+                Assert.That(parent.GetComponent<Canvas>().sortingOrder, Is.EqualTo(7));
+            } finally { Object.DestroyImmediate(parent); }
+        }
+
         private static BootSnapshot State(float target, int attempt, bool indeterminate) {
             return new BootSnapshot {
                 Session = 1, Version = attempt, Target = target, Indeterminate = indeterminate,
@@ -66,6 +77,7 @@ namespace RiseOn.Bootstrap.Tests {
             percent = new GameObject("Percent", typeof(RectTransform)).AddComponent<Text>();
             percent.transform.SetParent(transform);
         }
+        internal void Wake() { Awake(); }
         internal void Draw(BootSnapshot snapshot) { Render(snapshot, .016f); }
     }
     internal class CountingText : Text {
