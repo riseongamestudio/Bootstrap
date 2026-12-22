@@ -1,12 +1,14 @@
-﻿using System;
+﻿using Cysharp.Threading.Tasks;
+using System;
 using System.Linq;
 using NUnit.Framework;
 
 namespace RiseOn.Bootstrap.Tests {
     public class BootProfileTests {
         [SetUp] public void Setup() { BootCatalog.RegisterStages(new[] { TestStage.Prepare, TestStage.Finish }, new[] { "Prepare", "Finish" }); }
-        [Test] public void WaitingBeforeActivationThrowsInsteadOfCreatingAnUnboundedWait() {
-            Assert.Throws<InvalidOperationException>(() => new FakeStep().WhenReady());
+        [Test] public void WaitingBeforeActivationWaitsForTheBoot() {
+            var step = new FakeStep(); var waiter = step.WhenReady();
+            Assert.That(waiter.Status, Is.EqualTo(UniTaskStatus.Pending)); Assert.That(step.Result, Is.Null);
         }
         [Test] public void ProfileScheduleOverridesDefaultsAndFreezesItsLists() {
             var step = new FakeStep();
@@ -32,10 +34,10 @@ namespace RiseOn.Bootstrap.Tests {
             Assert.That(session.Report.Attempts.Single().Result.Failure, Is.SameAs(failure));
             Assert.That(step.CreateDefaults().FailureTitle, Is.Not.EqualTo("Localized title"));
         }
-        [Test] public void DisabledStepWaitThrowsAndReportKeepsTheReason() {
+        [Test] public void DisabledStepReturnsItsOutcomeAndReportKeepsTheReason() {
             var step = new FakeStep(); step.CreateDefaults().Enabled = false;
             using var session = new BootSession(1, new BootPlan(new[] { ("off", (BootStep)step) }), null, () => null);
-            Assert.Throws<InvalidOperationException>(() => step.WhenReady());
+            Assert.That(step.WhenReady().GetAwaiter().GetResult().Outcome, Is.EqualTo(BootOutcome.Skipped));
             Assert.That(session.Report.Attempts.Single().Result.Reason, Does.Contain("profile"));
         }
         [Test] public void InvalidPlanFaultsCompletionAndStepWaits() {
@@ -43,7 +45,7 @@ namespace RiseOn.Bootstrap.Tests {
             using var session = new BootSession(1, new BootPlan(new[] { ("bad", (BootStep)step) }), null, () => null);
             session.Start();
             Assert.That(session.Completed.IsFaulted, Is.True);
-            Assert.That(step.WhenReady().IsFaulted, Is.True);
+            Assert.That(step.Result.Outcome, Is.EqualTo(BootOutcome.Failed));
         }
         [Test] public void MissingProfileStepCannotBeSilentlyIgnored() {
             var profile = BootProfileSettings.Default(); profile.steps.Add(new() { id = "uninstalled", settings = new() });

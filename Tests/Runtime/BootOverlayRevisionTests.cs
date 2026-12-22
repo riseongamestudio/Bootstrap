@@ -1,4 +1,5 @@
 ﻿#if UNITY_EDITOR
+using Cysharp.Threading.Tasks;
 using System.Collections;
 using System.Linq;
 using System.Threading;
@@ -22,11 +23,11 @@ namespace RiseOn.Bootstrap.Tests {
             public override BootStepSettings CreateDefaults() { return settings; }
             public override bool CanRetry => true;
             public override void Declare(BootDeclaration declaration) { declaration.Stages<Stage>(); }
-            public override Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) { runs++; return result; }
+            public override UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) { runs++; return result.AsUniTask(); }
         }
         internal class SecondStep : FirstStep { }
         internal class Window : IBootDecisionWindow {
-            public Task<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) { return BootEditorOverlay.Show(request, token); }
+            public UniTask<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) { return BootEditorOverlay.Show(request, token); }
         }
 
         [UnityTest] public IEnumerator GroupRevisionKeepsReplacementOverlayInputAlive() { return CheckGroup(false); }
@@ -36,11 +37,11 @@ namespace RiseOn.Bootstrap.Tests {
             Assert.That(EventSystem.current, Is.Null);
             using var old = new CancellationTokenSource();
             using var replacement = new CancellationTokenSource();
-            var task = BootEditorOverlay.Show(Request(), old.Token);
+            var task = BootEditorOverlay.Show(Request(), old.Token).AsTask();
             for (var i = 0; i < 3; i++) yield return null;
             Submit();
             old.Cancel();
-            var next = BootEditorOverlay.Show(Request(), replacement.Token);
+            var next = BootEditorOverlay.Show(Request(), replacement.Token).AsTask();
             for (var i = 0; i < 4; i++) yield return null;
             Assert.That(task.IsCanceled, Is.True);
             Assert.That(Object.FindObjectsByType<EventSystem>().Length, Is.Zero);

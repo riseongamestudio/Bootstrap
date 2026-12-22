@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using RiseOn.Core.Editor;
 using UnityEditor;
@@ -104,7 +105,7 @@ namespace RiseOn.Bootstrap.Editor.Tests {
             internal bool enabled;
             public override BootStepSettings CreateDefaults() => new BootStepSettings { Enabled = enabled };
             public override void Declare(BootDeclaration declaration) { }
-            public override System.Threading.Tasks.Task<BootResult> ExecuteAsync(BootContext context, System.Threading.CancellationToken token) => throw new Exception("Must not execute");
+            public override UniTask<BootResult> ExecuteAsync(BootContext context, System.Threading.CancellationToken token) => throw new Exception("Must not execute");
         }
         [Test] public void RegisteredSingletonEnabledResolutionNeverInvokesFactoriesOrEditsProfiles() {
             const string id = "offline-known-singleton"; const string other = "offline-unrelated";

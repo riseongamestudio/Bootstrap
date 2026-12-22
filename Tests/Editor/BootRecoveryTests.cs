@@ -3,6 +3,7 @@ using System.Collections;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using RiseOn.Bootstrap.Testing;
 using UnityEngine;
@@ -11,9 +12,9 @@ using UnityEngine.TestTools;
 namespace RiseOn.Bootstrap.Tests {
     internal class ThrowingWindow : IBootDecisionWindow {
         internal int shown;
-        public Task<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) {
+        public UniTask<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) {
             shown++;
-            return Task.FromException<BootAction>(new InvalidOperationException("Injected window failure"));
+            return UniTask.FromException<BootAction>(new InvalidOperationException("Injected window failure"));
         }
     }
 
@@ -112,7 +113,7 @@ namespace RiseOn.Bootstrap.Tests {
         [UnityTest] public IEnumerator SdkModalPausesActiveTimeAndSerializesWithDecisions() {
             IDisposable lease = null; Task<IDisposable> waiting = null;
             var gate = new TaskCompletionSource<BootResult>();
-            var step = new FakeStep { execute = (ctx, token) => { waiting = ctx.WaitForPlayerAsync(token); return gate.Task; } };
+            var step = new FakeStep { execute = (ctx, token) => { waiting = ctx.WaitForPlayerAsync(token).AsTask(); return gate.Task; } };
             using var run = new BootHarness(new FakeWindow(), step);
             run.Start(); run.Tick(); run.Tick();
             Assert.That(waiting.IsCompletedSuccessfully, Is.True); lease = waiting.Result;
@@ -127,7 +128,7 @@ namespace RiseOn.Bootstrap.Tests {
 
         [UnityTest] public IEnumerator DisposedSessionCancelsQueuedFrameWaiters() {
             Task frame = null;
-            var step = new FakeStep { execute = (ctx, _) => { frame = ctx.NextFrame(); return new TaskCompletionSource<BootResult>().Task; } };
+            var step = new FakeStep { execute = (ctx, _) => { frame = ctx.NextFrameAsync().AsTask(); return new TaskCompletionSource<BootResult>().Task; } };
             var run = new BootHarness(new FakeWindow(), step);
             run.Start(); run.Tick(); run.Dispose();
             for (var i = 0; i < 30 && !frame.IsCompleted; i++) yield return null;

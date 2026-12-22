@@ -1,4 +1,5 @@
-﻿using System.Threading;
+﻿using Cysharp.Threading.Tasks;
+using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
@@ -53,7 +54,7 @@ namespace RiseOn.Bootstrap.Tests {
     }
     public class PlatformDecisionFixture : BootDecisionView {
         public void Paint() { base.Update(); }
-        public override Task<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) { return Task.FromResult(BootAction.Retry); }
+        public override UniTask<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) { return UniTask.FromResult(BootAction.Retry); }
     }
     public class ThemeDecisionFixture : PlatformDecisionFixture {
         internal bool? Theme;

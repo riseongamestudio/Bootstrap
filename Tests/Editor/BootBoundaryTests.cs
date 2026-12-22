@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using RiseOn.Bootstrap.Testing;
 using UnityEngine;
@@ -69,7 +70,7 @@ namespace RiseOn.Bootstrap.Tests {
         [Test] public void WaitForPlayerDoesNotCompleteUntilTheSdkReleasesItsLease() {
             Task<IDisposable> modal = null;
             var pending = new TaskCompletionSource<BootResult>();
-            var a = new FakeStep { execute = (ctx, token) => { modal = ctx.WaitForPlayerAsync(token); return pending.Task; } };
+            var a = new FakeStep { execute = (ctx, token) => { modal = ctx.WaitForPlayerAsync(token).AsTask(); return pending.Task; } };
             using var run = new BootHarness(new FakeWindow(), a);
             run.Start(); run.Tick(); run.Tick(); run.Tick(60);
             Assert.That(run.Snapshot.Steps[0].State, Is.EqualTo(BootState.WaitingForPlayer));
@@ -123,9 +124,9 @@ namespace RiseOn.Bootstrap.Tests {
 
     internal class CancelWindow : IBootDecisionWindow {
         internal CancellationToken token;
-        public Task<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken cancellation) {
+        public UniTask<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken cancellation) {
             token = cancellation;
-            return new TaskCompletionSource<BootAction>().Task;
+            return new UniTaskCompletionSource<BootAction>().Task;
         }
     }
 }

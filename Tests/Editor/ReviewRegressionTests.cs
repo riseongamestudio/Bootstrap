@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using RiseOn.Bootstrap.Editor;
 using RiseOn.Bootstrap.Testing;
@@ -15,8 +16,8 @@ namespace RiseOn.Bootstrap.Tests {
         internal System.Threading.CancellationToken token;
         internal TaskCompletionSource<BootAction> answer;
         internal int shown;
-        public Task<BootAction> ShowAsync(BootDecisionRequest request, System.Threading.CancellationToken token) {
-            this.token = token; shown++; answer = new(); return answer.Task;
+        public UniTask<BootAction> ShowAsync(BootDecisionRequest request, System.Threading.CancellationToken token) {
+            this.token = token; shown++; answer = new(); return answer.Task.AsUniTask();
         }
     }
 

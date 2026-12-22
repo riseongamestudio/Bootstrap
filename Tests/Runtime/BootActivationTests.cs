@@ -3,6 +3,7 @@ using System.Collections;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine.TestTools;
 
@@ -14,7 +15,7 @@ namespace RiseOn.Bootstrap.Tests {
             internal int calls;
             public override BootStepSettings CreateDefaults() { return new() { Stages = { new("Initialize", "Service") } }; }
             public override void Declare(BootDeclaration declaration) { declaration.Stages<Stage>(); }
-            public override Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) { calls++; context.Begin(Stage.Initialize); return Task.FromResult(BootResult.Succeeded()); }
+            public override UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) { calls++; context.Begin(Stage.Initialize); return UniTask.FromResult(BootResult.Succeeded()); }
         }
         [UnityTest] public IEnumerator StartReturnsOneRunRejectsOtherProfilesAndSurvivesSceneChanges() {
             var catalog = BootCatalog.runtime.Values.ToArray();
@@ -29,7 +30,8 @@ namespace RiseOn.Bootstrap.Tests {
             Assert.Throws<InvalidOperationException>(() => BootstrapSdk.Start(BootProfileId.Default));
             BootstrapSdk.CatalogReady();
             try {
-                Assert.Throws<InvalidOperationException>(() => _ = BootstrapSdk.Completed);
+                Assert.That(BootstrapSdk.IsReady, Is.False);
+                var early = BootstrapSdk.WhenReady().AsTask();
                 Assert.Throws<InvalidOperationException>(() => BootstrapSdk.Start(new BootProfileId("99999999999999999999999999999999")));
                 Assert.That(BootstrapSdk.Snapshot, Is.Null);
                 var wrongThread = Task.Run(() => {
@@ -40,11 +42,11 @@ namespace RiseOn.Bootstrap.Tests {
                 Assert.That(wrongThread.Message, Does.Contain("main thread"));
                 var run = BootstrapSdk.Start(BootProfileId.Default);
                 Assert.That(BootstrapSdk.Start(BootProfileId.Default), Is.SameAs(run));
-                Assert.That(BootstrapSdk.Completed, Is.SameAs(run.Completed));
                 Assert.Throws<InvalidOperationException>(() => BootstrapSdk.Start(new BootProfileId(other.id)));
                 var scene = UnityEngine.SceneManagement.SceneManager.CreateScene("Activation additive");
-                for (var i = 0; i < 30 && !run.Completed.IsCompleted; i++) yield return null;
-                Assert.That(run.Completed.IsCompletedSuccessfully, Is.True);
+                for (var i = 0; i < 30 && !early.IsCompleted; i++) yield return null;
+                Assert.That(early.IsCompletedSuccessfully, Is.True, "A wait that began before the start ends with the boot.");
+                Assert.That(run.IsReady && BootstrapSdk.IsReady, Is.True);
                 Assert.That(service.calls, Is.EqualTo(1));
                 Assert.That(BootstrapSdk.LoopCount(), Is.EqualTo(1));
                 Assert.That(run.Report.Profile, Is.EqualTo(BootProfileId.Default));

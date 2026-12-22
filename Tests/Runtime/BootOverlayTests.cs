@@ -1,4 +1,5 @@
 ﻿#if UNITY_EDITOR
+using Cysharp.Threading.Tasks;
 using System.Collections;
 using System.Threading;
 using NUnit.Framework;
@@ -17,7 +18,7 @@ namespace RiseOn.Bootstrap.Tests {
 
         [UnityTest] public IEnumerator CancellationRemovesTheOverlayWithoutSelectingAnAction() {
             using var cancel = new CancellationTokenSource();
-            var task = BootEditorOverlay.Show(Request(), cancel.Token);
+            var task = BootEditorOverlay.Show(Request(), cancel.Token).AsTask();
             yield return null;
             cancel.Cancel();
             var deadline = Time.realtimeSinceStartupAsDouble + 5;
@@ -35,7 +36,7 @@ namespace RiseOn.Bootstrap.Tests {
             try {
                 settings.decisionSortingOrder = 31421;
                 var dark = false;
-                var task = BootEditorOverlay.Show(Request(), cancel.Token, false, () => dark);
+                var task = BootEditorOverlay.Show(Request(), cancel.Token, false, () => dark).AsTask();
                 yield return null;
                 var document = GameObject.Find("Bootstrap Native dialog (Editor)").GetComponent<UIDocument>();
                 Assert.That(document.panelSettings.sortingOrder, Is.EqualTo(31421));
@@ -55,7 +56,7 @@ namespace RiseOn.Bootstrap.Tests {
             var oldScale = Time.timeScale;
             Time.timeScale = 0;
             try {
-                var task = BootEditorOverlay.Show(Request(), cancel.Token, ios, () => dark);
+                var task = BootEditorOverlay.Show(Request(), cancel.Token, ios, () => dark).AsTask();
                 for (var i = 0; i < 3; i++) yield return null;
                 var root = GameObject.Find("Bootstrap Native dialog (Editor)");
                 Assert.That(root, Is.Not.Null);

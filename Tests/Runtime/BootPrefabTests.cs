@@ -1,4 +1,5 @@
-﻿using System.Collections;
+﻿using Cysharp.Threading.Tasks;
+using System.Collections;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -19,7 +20,7 @@ namespace RiseOn.Bootstrap.Tests {
             using var host = new PrefabBootWindow(prefab.GetComponent<PrefabDecisionFixture>(), 31234);
             try {
                 var request = new BootDecisionRequest { Revision = 4 };
-                var task = host.ShowAsync(request, cancel.Token);
+                var task = host.ShowAsync(request, cancel.Token).AsTask();
                 yield return null;
                 var instance = GameObject.Find("Bootstrap Decision View").GetComponentInChildren<PrefabDecisionFixture>();
                 Assert.That(instance.Request, Is.SameAs(request));
@@ -47,13 +48,13 @@ namespace RiseOn.Bootstrap.Tests {
             prefab.GetComponent<UIDocument>().panelSettings = panel;
             var host = new PrefabBootWindow(prefab.GetComponent<PrefabDecisionFixture>(), 32100);
             try {
-                var first = host.ShowAsync(new BootDecisionRequest(), CancellationToken.None);
+                var first = host.ShowAsync(new BootDecisionRequest(), CancellationToken.None).AsTask();
                 GameObject.Find("Bootstrap Decision View").GetComponentInChildren<PrefabDecisionFixture>().Answer.SetResult(BootAction.Skip);
                 while (!first.IsCompleted) yield return null;
                 yield return null;
                 Assert.That(first.Result, Is.EqualTo(BootAction.Skip));
                 Assert.That(GameObject.Find("Bootstrap Decision View"), Is.Null);
-                var next = host.ShowAsync(new BootDecisionRequest(), CancellationToken.None);
+                var next = host.ShowAsync(new BootDecisionRequest(), CancellationToken.None).AsTask();
                 host.Dispose();
                 while (!next.IsCompleted) yield return null;
                 yield return null;
@@ -66,6 +67,6 @@ namespace RiseOn.Bootstrap.Tests {
     public class PrefabDecisionFixture : BootDecisionView {
         internal BootDecisionRequest Request;
         internal readonly TaskCompletionSource<BootAction> Answer = new();
-        public override Task<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) { Request = request; return Answer.Task; }
+        public override UniTask<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) { Request = request; return Answer.Task.AsUniTask(); }
     }
 }

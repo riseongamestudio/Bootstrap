@@ -3,6 +3,7 @@ using System.Collections;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using RiseOn.Bootstrap.Testing;
 using UnityEngine;
@@ -24,15 +25,15 @@ namespace RiseOn.Bootstrap.Tests {
         public override string Lane => lane;
         public override bool CanRetry => true;
         public override void Declare(BootDeclaration declaration) { declaration.Stages<TestStage>(); if (dependency != null) declaration.Requires(dependency); if (handoff) declaration.RequiresBlockingSteps(); }
-        public override Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) { runs++; context.Begin(TestStage.Prepare); return execute?.Invoke(context, token) ?? Task.FromResult(BootResult.Succeeded()); }
-        public override Task<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) { return Task.FromResult(BootResult.Degraded("Cached", true)); }
+        public override UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) { runs++; context.Begin(TestStage.Prepare); return execute?.Invoke(context, token).AsUniTask() ?? UniTask.FromResult(BootResult.Succeeded()); }
+        public override UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) { return UniTask.FromResult(BootResult.Degraded("Cached", true)); }
     }
     internal class OtherStep : FakeStep { }
     internal class ThirdStep : FakeStep { }
     internal class FakeWindow : IBootDecisionWindow {
         internal int shown;
         internal TaskCompletionSource<BootAction> reply = new();
-        public Task<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) { shown++; return reply.Task; }
+        public UniTask<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) { shown++; return reply.Task.AsUniTask(); }
     }
 
     [PrebuildSetup(typeof(BootTestSetup))]
@@ -116,9 +117,9 @@ namespace RiseOn.Bootstrap.Tests {
         }
         [Test] public void RetryReplacesAttemptTasksAndRejectsOldAnswer() {
             var a = new FakeStep { execute = (_, _) => Task.FromResult(BootResult.Failed(Failure())) }; var b = new OtherStep { dependency = a };
-            using var run = new BootHarness(new FakeWindow(), a, b); var first = a.WhenReady(); run.Start(); run.Tick(); run.Tick();
+            using var run = new BootHarness(new FakeWindow(), a, b); var first = a.WhenReady().AsTask(); run.Start(); run.Tick(); run.Tick();
             var request = run.Snapshot.Decision; Assert.That(first.Result.Outcome, Is.EqualTo(BootOutcome.Failed)); Assert.That(run.Answer(request, BootAction.Retry), Is.True);
-            a.execute = null; run.Tick(); Assert.That(a.WhenReady(), Is.Not.SameAs(first)); Assert.That(run.Answer(request, BootAction.Retry), Is.False);
+            a.execute = null; run.Tick(); Assert.That(a.Result, Is.Null); Assert.That(run.Answer(request, BootAction.Retry), Is.False);
             run.Tick(); run.Tick(); Assert.That(run.Completed.IsCompleted, Is.True); Assert.That(run.Snapshot.Steps.All(x => x.Attempt is 2), Is.True);
         }
         [Test] public void IndependentErrorsHaveSerializedDecisionRequests() {
@@ -145,7 +146,7 @@ namespace RiseOn.Bootstrap.Tests {
             using var run = new BootHarness(new FakeWindow(), a); run.Start(); run.Tick(); var seconds = run.Snapshot.ActiveSeconds; run.Pause(true); run.Tick(90); Assert.That(run.Snapshot.ActiveSeconds, Is.EqualTo(seconds)); run.Pause(false); run.Tick(1); Assert.That(run.Snapshot.ActiveSeconds, Is.EqualTo(seconds + 1));
         }
         [Test] public void CancelingWaiterDoesNotCancelStep() {
-            var a = new FakeStep(); using var run = new BootHarness(new FakeWindow(), a); using var cancel = new CancellationTokenSource(); var waiter = a.WhenReady(cancel.Token); cancel.Cancel(); run.Start(); run.Tick(); run.Tick(); Assert.That(run.Completed.IsCompleted, Is.True); Assert.That(a.WhenReady().Result.Outcome, Is.EqualTo(BootOutcome.Succeeded));
+            var a = new FakeStep(); using var run = new BootHarness(new FakeWindow(), a); using var cancel = new CancellationTokenSource(); var waiter = a.WhenReady(cancel.Token); cancel.Cancel(); run.Start(); run.Tick(); run.Tick(); Assert.That(run.Completed.IsCompleted, Is.True); Assert.That(waiter.Status, Is.EqualTo(UniTaskStatus.Canceled)); Assert.That(a.Result.Outcome, Is.EqualTo(BootOutcome.Succeeded));
         }
         [Test] public void InvalidFractionRejectsNonfiniteAndOutOfRangeValues() {
             foreach (var value in new[] { float.NaN, float.PositiveInfinity, -1f, 2f }) {
