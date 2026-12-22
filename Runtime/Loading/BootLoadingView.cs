@@ -24,8 +24,8 @@ namespace RiseOn.Bootstrap {
             foreach (var view in FindObjectsByType<BootLoadingView>()) await view.ExitAsync(context, token);
         }
         protected virtual void Awake() {
-            var canvas = GetComponentInParent<Canvas>();
-            if (canvas != null) canvas.sortingOrder = BootSettings.Session.loadingSortingOrder;
+            // A parent Canvas is the game's, and so is its order.
+            if (TryGetComponent(out Canvas canvas)) canvas.sortingOrder = BootSettings.Session.loadingSortingOrder;
         }
         protected virtual void Reset() { SetupEditor(); }
         [ContextMenu("Setup Editor")]

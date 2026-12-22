@@ -4,6 +4,8 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version accordi
 
 ## [Unreleased]
 
+- `BootLoadingView` sets the sorting order only on its own Canvas, never on a parent one.
+
 ## [6.0.12] - 2026-12-20
 
 - Add typed headless Bootstrap settings creation and profile Apply actions through the Core AI CLI, with complete output paths, stale-plan checks and idempotent retries. Profile renames/removals fail before interactive caller analysis.
