@@ -2,7 +2,7 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version according to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [7.0.0] - 2026-12-23
 
 - **Breaking:** the settings field "Decision View Custom" is now "Custom Decision View" (`customDecisionView`); assign it again.
 - `BootResult` and `BootFailure` print their outcome, code and message.
