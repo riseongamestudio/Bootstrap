@@ -212,7 +212,9 @@ namespace RiseOn.Bootstrap {
             if (result.Valid) for (var i = 0; i < attempt.fractions.Length; i++) attempt.fractions[i] = 1;
             else {
                 attempt.root = result.Failure?.Group ?? attempt.node.id;
-                Debug.LogError($"Bootstrap {attempt.node.id}, attempt {attempt.number}: {result.Failure?.Domain}/{result.Failure?.Code ?? result.Reason}");
+                var failure = result.Failure;
+                Debug.LogError($"Bootstrap {attempt.node.id}, attempt {attempt.number}: {failure?.Domain}/{failure?.Code ?? result.Reason}" +
+                    (failure == null ? "" : $"\n{failure.Title}: {failure.Message}") + (failure?.Exception == null ? "" : "\n" + failure.Exception));
             }
         }
         private void Reset(BootNode node, int number) {

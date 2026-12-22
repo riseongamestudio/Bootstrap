@@ -27,7 +27,7 @@ namespace RiseOn.Bootstrap.Tests {
             var profile = BootProfileSettings.Default();
             var schedule = profile.Edit("service", step); schedule.FailureTitle = "Localized title"; schedule.FailureMessage = "Localized message";
             using var session = new BootSession(1, new BootPlan(new[] { ("service", (BootStep)step) }, profile), new FakeWindow(), () => null);
-            UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Error, "Bootstrap service, attempt 1: Vendor/Network");
+            UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Error, "Bootstrap service, attempt 1: Vendor/Network\nVendor title: Vendor diagnostic");
             session.Start(); session.Tick(); session.Tick();
             Assert.That(session.Snapshot.Decision.Title, Is.EqualTo("Localized title"));
             Assert.That(session.Snapshot.Decision.Message, Is.EqualTo("Localized message"));

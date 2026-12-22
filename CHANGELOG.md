@@ -7,6 +7,7 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version accordi
 - **Breaking:** `BootStep.ExecuteAsync` and `RecoverAsync` return `UniTask<BootResult>`. Change `Task` to `UniTask` in your own steps.
 - **Breaking:** `BootstrapSdk.WhenReady()` and `BootstrapSdk.IsReady` replace `Completed`.
 - `step.WhenReady(token)` waits for one step and returns its outcome, also when it failed or is disabled. `step.Result` is that outcome, or null until the step ends.
+- A failed boot step logs its title, message and exception, not only its code.
 - `BootLoadingView` sets the sorting order only on its own Canvas, never on a parent one.
 - `BootSettingsNavigation.DrawLink` is the shared link from a pack's settings page to its Boot step.
 - The Android library compiles with the game's own SDK version, so a fresh Unity install needs no extra Android platform.
