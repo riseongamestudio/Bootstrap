@@ -5,6 +5,7 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version accordi
 ## [Unreleased]
 
 - `BootLoadingView` sets the sorting order only on its own Canvas, never on a parent one.
+- `BootSettingsNavigation.DrawLink` is the shared link from a pack's settings page to its Boot step.
 
 ## [6.0.12] - 2026-12-20
 

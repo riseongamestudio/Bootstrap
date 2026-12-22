@@ -363,6 +363,12 @@ namespace RiseOn.Bootstrap.Editor {
             if (step == null) throw new ArgumentNullException(nameof(step));
             BootSettingsProvider.OpenStep(step);
         }
+        /// <summary>The one link a pack's settings page shows to its Boot step, directly under the page's issues.</summary>
+        public static void DrawLink(BootStep step, string tooltip = "Order, progress and recovery of this pack's startup step.") {
+            if (!GUILayout.Button(new GUIContent("Open Bootstrap", tooltip))) return;
+            Open(step);
+            GUIUtility.ExitGUI();
+        }
     }
 
     [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
