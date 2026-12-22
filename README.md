@@ -46,7 +46,7 @@ Catalog registration includes assemblies whose step types have no incoming scene
 
 ## Quick start
 
-Create Bootstrap settings, define profiles and steps, then activate one profile once. Use `declaration.Requires(...)` for dependencies and `BootstrapSdk.Completed` for blocking readiness.
+Create Bootstrap settings, define profiles and steps, then activate one profile once. Use `declaration.Requires(...)` for dependencies and `BootstrapSdk.WhenReady()` for blocking readiness.
 
 Headless setup exposes typed `bootstrap.settings.create` and `bootstrap.profiles.apply` through the Core AI CLI. See the [preview/apply contract](Editor/README.md#headless-ai-cli).
 
