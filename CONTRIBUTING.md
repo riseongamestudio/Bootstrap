@@ -1,6 +1,6 @@
 # Contribute Bootstrap
 
-The author/reviewer read the pack revision 1 ruleset at [UPM CONTRIBUTING]( https://github.com/riseongamestudio/upm/blob/f1e29294282e631523e2fdf76ae2eb377dcba9ce/CONTRIBUTING.md ), [code]( https://github.com/riseongamestudio/upm/blob/f1e29294282e631523e2fdf76ae2eb377dcba9ce/docs/standards/code.md ), [Editor UI]( https://github.com/riseongamestudio/upm/blob/f1e29294282e631523e2fdf76ae2eb377dcba9ce/docs/standards/editor-ui.md ) and [release]( https://github.com/riseongamestudio/upm/blob/f1e29294282e631523e2fdf76ae2eb377dcba9ce/docs/standards/release.md ).
+The author/reviewer read the pack revision 1 ruleset at [UPM CONTRIBUTING]( https://github.com/riseongamestudio/upm/blob/422b91cb6ffd30371ef12b862f6ba5b99ddd7e7a/CONTRIBUTING.md ), [code]( https://github.com/riseongamestudio/upm/blob/422b91cb6ffd30371ef12b862f6ba5b99ddd7e7a/docs/standards/code.md ), [Editor UI]( https://github.com/riseongamestudio/upm/blob/422b91cb6ffd30371ef12b862f6ba5b99ddd7e7a/docs/standards/editor-ui.md ) and [release]( https://github.com/riseongamestudio/upm/blob/422b91cb6ffd30371ef12b862f6ba5b99ddd7e7a/docs/standards/release.md ).
 
 Author keeps C# BOM, CRLF, no last newline; comment American English, const PascalCase, field private/internal lowerCamelCase. All asmdef gate ODIN_INSPECTOR_4_1 except Requirements. Public is only for real consumers or extensions. The API changes are direct migration and major semver, no shim. Do not manually init the service, edit the game, change the Build Profile, or choose a replacement player to cover up errors.
 
