@@ -55,7 +55,7 @@ namespace RiseOn.Bootstrap {
             if (percent != null && percent.text != value) percent.text = value;
             if (snapshot.Version == version && !rotate) return;
             version = snapshot.Version;
-            var text = snapshot.Decision?.Message ?? (waiting ? selected?.WaitingText : selected?.Result?.Failure?.Message ?? (selected?.Text.Count > 0 ? selected.Text[textIndex % selected.Text.Count] : selected?.Name ?? "Ready"));
+            var text = snapshot.Decision?.Message ?? (waiting ? selected?.WaitingText : selected?.Result?.Failure?.Message ?? (selected?.Text.Count > 0 ? selected.Text[textIndex % selected.Text.Count] : selected?.Name ?? ""));
             if (stage != null && stage.text != text) stage.text = text;
         }
         protected virtual async UniTask ExitAsync(BootContext context, CancellationToken token) {

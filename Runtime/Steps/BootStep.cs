@@ -108,6 +108,11 @@ namespace RiseOn.Bootstrap {
         public static BootResult Failed(BootFailure failure) { return new(BootOutcome.Failed, null, null, false, failure ?? throw new ArgumentNullException(nameof(failure))); }
         public static BootResult Canceled(string reason) { return new(BootOutcome.Canceled, Required(reason), null, false); }
         private static string Required(string value) { return string.IsNullOrWhiteSpace(value) ? throw new ArgumentException("A reason or source is required.") : value; }
+        public override string ToString() {
+            if (Failure != null) return Outcome + " " + Failure;
+            var detail = Reason ?? Source;
+            return detail == null ? Outcome.ToString() : Outcome + ": " + detail;
+        }
     }
 
     public sealed class BootFailure {
@@ -128,5 +133,6 @@ namespace RiseOn.Bootstrap {
                 throw new ArgumentException("Failure actions must be known and unique.");
             Actions = choices.AsReadOnly();
         }
+        public override string ToString() => Domain + "." + Code + ": " + Message;
     }
 }

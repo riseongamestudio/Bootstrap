@@ -105,9 +105,10 @@ namespace RiseOn.Bootstrap.Editor {
             DrawProfiles(settings);
             using (var section = Section.Foldout("Bootstrap.Common", "Startup", "Scene owns scene loading. Configure its startup pair here when Scene is installed.")) {
                 if (section.Open) {
-                    Mark(null, nameof(BootSettings.decisionViewPrefab));
-                    var decision = (BootDecisionView)EditorGUI.ObjectField(FieldRect(new GUIContent("Decision View Custom", "Decision View Custom: optional UIDocument view shown in Player builds. Empty uses native dialogs on devices and UI Toolkit simulation in Editor.")), settings.decisionViewPrefab, typeof(BootDecisionView), false);
-                    if (decision != settings.decisionViewPrefab) Change(settings, () => settings.decisionViewPrefab = decision);
+                    Mark(null, nameof(BootSettings.customDecisionView));
+                    var decision = (BootDecisionView)EditorGUI.ObjectField(FieldRect(new GUIContent("Custom Decision View", "Custom Decision View: optional UIDocument view shown in Player builds. Empty uses native dialogs on devices and UI Toolkit simulation in Editor.")), settings.customDecisionView, typeof(BootDecisionView), false);
+                    if (decision != settings.customDecisionView) Change(settings, () => settings.customDecisionView = decision);
+                    if (decision == null) EditorGUILayout.HelpBox("Empty uses the built-in view, the native dialog on devices.", MessageType.None);
                     Mark(null, nameof(BootSettings.decisionSortingOrder));
                     var decisionOrder = EditorGUI.IntField(FieldRect(new GUIContent("Decision sorting order", "Decision sorting order: default 32760. Applies to Editor simulation and custom UIDocument panels; native dialogs use OS ordering.")), settings.decisionSortingOrder);
                     if (decisionOrder != settings.decisionSortingOrder) Change(settings, () => settings.decisionSortingOrder = decisionOrder);

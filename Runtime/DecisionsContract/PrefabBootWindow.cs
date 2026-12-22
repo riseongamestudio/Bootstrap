@@ -21,7 +21,7 @@ namespace RiseOn.Bootstrap {
             try {
                 var view = UnityEngine.Object.Instantiate(prefab, host.transform);
                 var document = view.Document;
-                if (document.panelSettings == null) throw new InvalidOperationException("Decision View Custom requires PanelSettings.");
+                if (document.panelSettings == null) throw new InvalidOperationException("Custom Decision View requires PanelSettings.");
                 panel = UnityEngine.Object.Instantiate(document.panelSettings);
                 panel.sortingOrder = sortingOrder;
                 document.panelSettings = panel;

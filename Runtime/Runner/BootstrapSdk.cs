@@ -88,7 +88,7 @@ namespace RiseOn.Bootstrap {
                 IBootDecisionWindow window = null;
                 var settings = BootSettings.Session;
                 try {
-                    window = settings.decisionViewPrefab != null ? new PrefabBootWindow(settings.decisionViewPrefab, settings.decisionSortingOrder) : BootCatalog.native?.Invoke();
+                    window = settings.customDecisionView != null ? new PrefabBootWindow(settings.customDecisionView, settings.decisionSortingOrder) : BootCatalog.native?.Invoke();
                 } catch (Exception exception) { plan.errors.Add("Decision window construction failed: " + exception); }
                 session = new BootSession(++serial, plan, window, () => BootCatalog.native?.Invoke() ?? throw new InvalidOperationException("Native decision window is unavailable."), simulations: simulations?.Invoke(), profile: profile);
                 run = new BootRun(profile, session);

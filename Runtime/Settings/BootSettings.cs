@@ -71,7 +71,7 @@ namespace RiseOn.Bootstrap {
             }
             playerScenes = mapping;
         }
-        [SerializeField] internal BootDecisionView decisionViewPrefab;
+        [SerializeField] internal BootDecisionView customDecisionView;
         [SerializeField] internal int decisionSortingOrder = 32760;
         [SerializeField] internal int loadingSortingOrder = 10000;
         [SerializeField] internal bool autoStart = true;

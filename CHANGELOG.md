@@ -4,6 +4,9 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version accordi
 
 ## [Unreleased]
 
+- **Breaking:** the settings field "Decision View Custom" is now "Custom Decision View" (`customDecisionView`); assign it again.
+- `BootResult` and `BootFailure` print their outcome, code and message.
+- The loading view shows no text instead of "Ready" when no step has any.
 - **Breaking:** `BootStep.ExecuteAsync` and `RecoverAsync` return `UniTask<BootResult>`. Change `Task` to `UniTask` in your own steps.
 - **Breaking:** `BootstrapSdk.WhenReady()` and `BootstrapSdk.IsReady` replace `Completed`.
 - `step.WhenReady(token)` waits for one step and returns its outcome, also when it failed or is disabled. `step.Result` is that outcome, or null until the step ends.
