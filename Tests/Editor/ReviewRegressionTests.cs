@@ -17,7 +17,7 @@ namespace RiseOn.Bootstrap.Tests {
         internal TaskCompletionSource<BootAction> answer;
         internal int shown;
         public UniTask<BootAction> ShowAsync(BootDecisionRequest request, System.Threading.CancellationToken token) {
-            this.token = token; shown++; answer = new(); return answer.Task.AsUniTask();
+            this.token = token; shown++; answer = new(); return answer.Task.AsImmediate();
         }
     }
 

@@ -11,6 +11,21 @@ using UnityEngine.TestTools;
 
 namespace RiseOn.Bootstrap.Tests {
     internal enum TestStage { Prepare, Finish }
+    internal static class TestTasks {
+        // Task.AsUniTask answers one player loop later, even for a finished task. These tests drive every tick themselves.
+        internal static UniTask<T> AsImmediate<T>(this Task<T> task) {
+            var ready = new UniTaskCompletionSource<T>();
+            if (task.IsCompleted) Forward(task);
+            else _ = task.ContinueWith(Forward, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            return ready.Task;
+
+            void Forward(Task<T> done) {
+                if (done.IsCanceled) ready.TrySetCanceled();
+                else if (done.IsFaulted) ready.TrySetException(done.Exception.InnerException);
+                else ready.TrySetResult(done.Result);
+            }
+        }
+    }
     internal class FakeStep : BootStep {
         internal readonly BootStepSettings settings = new();
         internal BootStep dependency;
@@ -25,7 +40,7 @@ namespace RiseOn.Bootstrap.Tests {
         public override string Lane => lane;
         public override bool CanRetry => true;
         public override void Declare(BootDeclaration declaration) { declaration.Stages<TestStage>(); if (dependency != null) declaration.Requires(dependency); if (handoff) declaration.RequiresBlockingSteps(); }
-        public override UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) { runs++; context.Begin(TestStage.Prepare); return execute?.Invoke(context, token).AsUniTask() ?? UniTask.FromResult(BootResult.Succeeded()); }
+        public override UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) { runs++; context.Begin(TestStage.Prepare); return execute?.Invoke(context, token).AsImmediate() ?? UniTask.FromResult(BootResult.Succeeded()); }
         public override UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) { return UniTask.FromResult(BootResult.Degraded("Cached", true)); }
     }
     internal class OtherStep : FakeStep { }
@@ -33,7 +48,7 @@ namespace RiseOn.Bootstrap.Tests {
     internal class FakeWindow : IBootDecisionWindow {
         internal int shown;
         internal TaskCompletionSource<BootAction> reply = new();
-        public UniTask<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) { shown++; return reply.Task.AsUniTask(); }
+        public UniTask<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) { shown++; return reply.Task.AsImmediate(); }
     }
 
     [PrebuildSetup(typeof(BootTestSetup))]
@@ -115,10 +130,11 @@ namespace RiseOn.Bootstrap.Tests {
             using var run = problem is "duplicate" ? new BootHarness(new FakeWindow(), a, a) : new BootHarness(new FakeWindow(), a, b);
             run.Start(); run.Tick(); Assert.That(run.Snapshot.State, Is.EqualTo(BootRunState.Invalid)); Assert.That(b.runs, Is.Zero); Assert.That(run.Snapshot.Errors.Count, Is.GreaterThan(0));
         }
-        [Test] public void RetryReplacesAttemptTasksAndRejectsOldAnswer() {
+        [UnityTest] public IEnumerator RetryReplacesAttemptTasksAndRejectsOldAnswer() {
             var a = new FakeStep { execute = (_, _) => Task.FromResult(BootResult.Failed(Failure())) }; var b = new OtherStep { dependency = a };
             using var run = new BootHarness(new FakeWindow(), a, b); var first = a.WhenReady().AsTask(); run.Start(); run.Tick(); run.Tick();
-            var request = run.Snapshot.Decision; Assert.That(first.Result.Outcome, Is.EqualTo(BootOutcome.Failed)); Assert.That(run.Answer(request, BootAction.Retry), Is.True);
+            var request = run.Snapshot.Decision; while (!first.IsCompleted) yield return null; // Its continuation needs the main thread.
+            Assert.That(first.Result.Outcome, Is.EqualTo(BootOutcome.Failed)); Assert.That(run.Answer(request, BootAction.Retry), Is.True);
             a.execute = null; run.Tick(); Assert.That(a.Result, Is.Null); Assert.That(run.Answer(request, BootAction.Retry), Is.False);
             run.Tick(); run.Tick(); Assert.That(run.Completed.IsCompleted, Is.True); Assert.That(run.Snapshot.Steps.All(x => x.Attempt is 2), Is.True);
         }
