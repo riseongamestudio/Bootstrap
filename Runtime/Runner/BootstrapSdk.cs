@@ -13,7 +13,8 @@ namespace RiseOn.Bootstrap {
         private static long serial;
         private static bool testing;
         private static BootRun run;
-        private static bool activating, catalogReady;
+        private static bool activating, catalogReady, expecting;
+        private const int StartWarningSeconds = 10;
         private static int thread;
         internal static Func<string> editorSceneGuid;
         public static BootSnapshot Snapshot => session?.Snapshot;
@@ -24,8 +25,21 @@ namespace RiseOn.Bootstrap {
         /// <summary>Waits until every blocking step finished; it may be called before boot starts.
         /// Throws when the boot profile is invalid and cancels when the app session ends.</summary>
         public static async UniTask WhenReady(CancellationToken token = default) {
+            ExpectStart(nameof(BootstrapSdk));
             var active = run ?? await started.Task.AsUniTask().AttachExternalCancellation(token);
             await active.WhenReady(token);
+        }
+        // Nothing ends a wait when boot never starts, so say why the game stands still.
+        internal static void ExpectStart(string waiter) {
+            if (run != null || expecting || Thread.CurrentThread.ManagedThreadId != thread || !Application.isPlaying) return;
+            expecting = true;
+            Check(started.Task).Forget();
+
+            async UniTaskVoid Check(Task current) {
+                await UniTask.Delay(TimeSpan.FromSeconds(StartWarningSeconds), DelayType.Realtime);
+                if (run != null || current != started.Task) return;
+                Debug.LogWarning($"{waiter} has waited {StartWarningSeconds} seconds for boot, which has not started. Call BootstrapSdk.Start with a boot profile, or turn on Auto start in Project Settings > RiseOn > Bootstrap.");
+            }
         }
         public static BootReport Report => session?.Report;
         internal static Func<bool> testMarker;
@@ -36,7 +50,7 @@ namespace RiseOn.Bootstrap {
         internal static void Reset() {
             session?.Dispose(); session = null;
             started.TrySetCanceled(); started = NewStart();
-            run = null; activating = catalogReady = false; thread = Thread.CurrentThread.ManagedThreadId;
+            run = null; activating = catalogReady = expecting = false; thread = Thread.CurrentThread.ManagedThreadId;
             SetLoop(false);
             BootCatalog.Reset(); BootSettings.Clear();
             testing = testMarker?.Invoke() ?? Resources.Load<TextAsset>("RiseOnBootstrapperTestRun") != null;

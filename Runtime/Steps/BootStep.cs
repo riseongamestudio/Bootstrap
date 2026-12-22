@@ -34,6 +34,7 @@ namespace RiseOn.Bootstrap {
             if (token.IsCancellationRequested) return UniTask.FromCanceled<BootResult>(token);
             if (Result is { } result) return UniTask.FromResult(result);
             if (!bound && BootstrapSdk.Session != null) throw NotRegistered();
+            BootstrapSdk.ExpectStart(Name);
             var wait = ready.Task.AsUniTask();
             return token.CanBeCanceled ? wait.AttachExternalCancellation(token) : wait;
         }

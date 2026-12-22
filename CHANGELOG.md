@@ -7,6 +7,7 @@ Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version accordi
 - **Breaking:** `BootStep.ExecuteAsync` and `RecoverAsync` return `UniTask<BootResult>`. Change `Task` to `UniTask` in your own steps.
 - **Breaking:** `BootstrapSdk.WhenReady()` and `BootstrapSdk.IsReady` replace `Completed`.
 - `step.WhenReady(token)` waits for one step and returns its outcome, also when it failed or is disabled. `step.Result` is that outcome, or null until the step ends.
+- A wait logs a warning after 10 seconds when boot has not started, with what to do.
 - A step that cancels itself, for example on an SDK timeout, counts as failed and offers Retry. It used to leave the player on the loading screen with no choice.
 - A failed boot step logs its title, message and exception, not only its code.
 - `BootLoadingView` sets the sorting order only on its own Canvas, never on a parent one.
