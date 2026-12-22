@@ -132,7 +132,7 @@ namespace RiseOn.Bootstrap.Tests {
             var run = new BootHarness(new FakeWindow(), step);
             run.Start(); run.Tick(); run.Dispose();
             for (var i = 0; i < 30 && !frame.IsCompleted; i++) yield return null;
-            Assert.That(frame.IsCanceled, Is.True);
+            Assert.That(frame.Exception?.InnerException, Is.InstanceOf<OperationCanceledException>());
         }
 
         [Test] public void OldWorkerProgressCannotChangeRetriedAttempt() {

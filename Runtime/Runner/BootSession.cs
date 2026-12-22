@@ -195,8 +195,7 @@ namespace RiseOn.Bootstrap {
         }
         private void Settle(Attempt attempt) {
             try {
-                if (attempt.task.IsCanceled) Finish(attempt, BootResult.Canceled("Step canceled"));
-                else if (attempt.task.IsFaulted) Fail(attempt, attempt.task.Exception.InnerException ?? attempt.task.Exception);
+                if (attempt.task.IsFaulted) Fail(attempt, attempt.task.Exception.InnerException ?? attempt.task.Exception);
                 else Finish(attempt, attempt.task.GetAwaiter().GetResult() ?? throw new InvalidOperationException("Step returned no result."));
             } catch (Exception exception) { Fail(attempt, exception); }
         }
@@ -206,6 +205,8 @@ namespace RiseOn.Bootstrap {
         }
         private void Finish(Attempt attempt, BootResult result) {
             if (attempt.settled) return;
+            // Only this session may cancel an attempt. A step that cancels itself, such as an SDK timeout, would leave the player waiting with no choice.
+            if (result.Outcome is BootOutcome.Canceled && !attempt.cancel.IsCancellationRequested) { Fail(attempt, new OperationCanceledException(result.Reason)); return; }
             attempt.result = result; attempt.settled = true; attempt.end = timeline;
             attempt.state = result.Valid ? BootState.Finished : BootState.WaitingForRecovery;
             attempt.node.step.SetReady(result);

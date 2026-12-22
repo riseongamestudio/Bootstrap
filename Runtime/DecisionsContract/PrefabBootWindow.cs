@@ -30,7 +30,8 @@ namespace RiseOn.Bootstrap {
                 var canceled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 using var registration = cancel.Token.Register(() => canceled.TrySetResult(true));
                 if (await Task.WhenAny(pending, canceled.Task) != pending) {
-                    _ = pending.ContinueWith(task => Debug.LogException(task.Exception), CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+                    // AsTask reports a canceled UniTask as faulted. A closed view is not an error.
+                    _ = pending.ContinueWith(task => { if (task.Exception.InnerException is not OperationCanceledException) Debug.LogException(task.Exception); }, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
                     cancel.Token.ThrowIfCancellationRequested();
                 }
                 cancel.Token.ThrowIfCancellationRequested();

@@ -43,7 +43,7 @@ namespace RiseOn.Bootstrap.Tests {
             old.Cancel();
             var next = BootEditorOverlay.Show(Request(), replacement.Token).AsTask();
             for (var i = 0; i < 4; i++) yield return null;
-            Assert.That(task.IsCanceled, Is.True);
+            Assert.That(task.Exception?.InnerException, Is.InstanceOf<System.OperationCanceledException>());
             Assert.That(Object.FindObjectsByType<EventSystem>().Length, Is.Zero);
             Submit();
             var deadline = Time.realtimeSinceStartupAsDouble + 5;

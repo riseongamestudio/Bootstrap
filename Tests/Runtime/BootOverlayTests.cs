@@ -24,7 +24,7 @@ namespace RiseOn.Bootstrap.Tests {
             var deadline = Time.realtimeSinceStartupAsDouble + 5;
             while (!task.IsCompleted && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
             yield return null;
-            Assert.That(task.IsCanceled, Is.True);
+            Assert.That(task.Exception?.InnerException, Is.InstanceOf<System.OperationCanceledException>());
             Assert.That(GameObject.Find("Bootstrap Native dialog (Editor)"), Is.Null);
             Assert.That(EventSystem.current, Is.Null);
         }

@@ -108,11 +108,19 @@ namespace RiseOn.Bootstrap.Tests {
         }
         [TestCase(BootOutcome.Skipped)] [TestCase(BootOutcome.NotApplicable)] [TestCase(BootOutcome.Degraded)] [TestCase(BootOutcome.Failed)] [TestCase(BootOutcome.Canceled)]
         public void OutcomeDoesNotImplyDependencyReadiness(BootOutcome outcome) {
-            if (outcome is BootOutcome.Canceled) LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* /Canceled"));
+            if (outcome is BootOutcome.Canceled) LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .*OperationCanceledException"));
             var a = new FakeStep { execute = (_, _) => Task.FromResult(Result(outcome)) }; var b = new OtherStep { dependency = a };
             using var run = new BootHarness(new FakeWindow(), a, b); run.Start(); run.Tick(); run.Tick();
             Assert.That(b.runs, Is.Zero); Assert.That(run.Completed.IsCompleted, Is.False);
             static BootResult Result(BootOutcome outcome) { return outcome switch { BootOutcome.Skipped => BootResult.Skipped("NoFill"), BootOutcome.NotApplicable => BootResult.NotApplicable("Platform"), BootOutcome.Degraded => BootResult.Degraded("Default", false), BootOutcome.Canceled => BootResult.Canceled("Canceled"), _ => BootResult.Failed(Failure()) }; }
+        }
+        [TestCase(true)] [TestCase(false)] public void AStepThatCancelsItselfOffersRetry(bool throws) {
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .*OperationCanceledException[\\s\\S]*SDK timeout"));
+            var a = new FakeStep(); a.execute = (_, _) => a.runs > 1 ? Task.FromResult(BootResult.Succeeded()) : throws ? throw new OperationCanceledException("SDK timeout") : Task.FromResult(BootResult.Canceled("SDK timeout"));
+            var window = new FakeWindow(); using var run = new BootHarness(window, a); run.Start(); run.Tick(); run.Tick();
+            Assert.That(window.shown, Is.EqualTo(1)); Assert.That(run.Snapshot.Decision.Choices.Select(x => x.Action), Does.Contain(BootAction.Retry));
+            Assert.That(run.Answer(run.Snapshot.Decision, BootAction.Retry), Is.True); run.Tick(); run.Tick(); run.Tick();
+            Assert.That(run.Completed.IsCompletedSuccessfully, Is.True);
         }
         [Test] public void ExplicitPostconditionOpensDependents() {
             var a = new FakeStep { execute = (_, _) => Task.FromResult(BootResult.Skipped("NotStartedFromLoadingScene", true)) }; var b = new OtherStep { dependency = a };

@@ -33,7 +33,7 @@ namespace RiseOn.Bootstrap.Tests {
                 var deadline = Time.realtimeSinceStartupAsDouble + 5;
                 while (!task.IsCompleted && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
                 yield return null;
-                Assert.That(task.IsCanceled, Is.True);
+                Assert.That(task.Exception?.InnerException, Is.InstanceOf<System.OperationCanceledException>());
                 Assert.That(instance == null, Is.True);
                 Assert.That(ownedPanel == null, Is.True);
                 Assert.That(panel != null, Is.True);
@@ -58,7 +58,7 @@ namespace RiseOn.Bootstrap.Tests {
                 host.Dispose();
                 while (!next.IsCompleted) yield return null;
                 yield return null;
-                Assert.That(next.IsCanceled, Is.True);
+                Assert.That(next.Exception?.InnerException, Is.InstanceOf<System.OperationCanceledException>());
                 Assert.That(GameObject.Find("Bootstrap Decision View"), Is.Null);
             } finally { Object.Destroy(prefab); Object.Destroy(panel); }
             yield return null;
