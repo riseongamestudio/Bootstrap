@@ -82,6 +82,8 @@ namespace RiseOn.Bootstrap.Tests {
             Assert.That(input, sceneInput ? Is.Not.Null : Is.Null);
             gate.SetResult(failure);
             LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* OverlayTest/Shared"));
+            // A step's task reaches the session on the next frame.
+            yield return null;
             run.Tick();
             Assert.That(run.Snapshot.Decision.Revision, Is.GreaterThan(old.Revision));
             Assert.That(run.Snapshot.Decision.AffectedSteps.Count, Is.EqualTo(2));
