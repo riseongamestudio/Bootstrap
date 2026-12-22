@@ -75,16 +75,17 @@ namespace RiseOn.Bootstrap.Tests {
             using var run = new BootHarness(new Window(), first, second);
             run.Start(); run.Tick();
             LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* OverlayTest/Shared"));
-            run.Tick();
-            for (var i = 0; i < 3; i++) yield return null;
+            // A step's result reaches the session on a later frame, so tick until its decision is shown.
+            for (var i = 0; i < 60 && run.Snapshot.Decision == null; i++) { run.Tick(); yield return null; }
             var old = run.Snapshot.Decision;
+            Assert.That(old, Is.Not.Null);
+            for (var i = 0; i < 3; i++) yield return null;
             var input = EventSystem.current;
             Assert.That(input, sceneInput ? Is.Not.Null : Is.Null);
             gate.SetResult(failure);
             LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .* OverlayTest/Shared"));
-            // A step's task reaches the session on the next frame.
-            yield return null;
-            run.Tick();
+            for (var i = 0; i < 60 && run.Snapshot.Decision?.AffectedSteps.Count is not 2; i++) { run.Tick(); yield return null; }
+            Assert.That(run.Snapshot.Decision, Is.Not.Null);
             Assert.That(run.Snapshot.Decision.Revision, Is.GreaterThan(old.Revision));
             Assert.That(run.Snapshot.Decision.AffectedSteps.Count, Is.EqualTo(2));
             Assert.That(run.Answer(old, BootAction.Retry), Is.False);
