@@ -63,7 +63,7 @@ namespace RiseOn.Bootstrap {
         internal string Label(BootAction action) { return action switch { BootAction.Retry => retryText, BootAction.Continue => continueText, BootAction.Skip => skipText, _ => "" }; }
         internal BootStepSettings Copy() {
             var copy = new BootStepSettings { enabled = enabled, background = background, weight = weight, slowSeconds = slowSeconds, timeLimit = timeLimit, onFailure = onFailure, retryText = retryText, continueText = continueText, skipText = skipText };
-            copy.after = new(after); copy.stages = stages.Select(x => x.Copy()).ToList(); copy.actions = new(actions);
+            copy.after = new(after); copy.stages = stages.Select(x => x.Copy()).ToList(); copy.actions = actions.Distinct().ToList();
             copy.failureTitle = failureTitle; copy.failureMessage = failureMessage; copy.waitingText = waitingText;
             return copy;
         }

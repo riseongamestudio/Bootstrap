@@ -2,6 +2,10 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version according to [Semantic Versioning](https://semver.org/).
 
+## [8.0.2] - 2026-12-23
+
+- A step whose defaults add **Continue** or **Retry**, which a new step setting already offers, builds again. Such a step, the ones of Auth 6 and Remote Config 5 among them, stopped the build with "Duplicate action".
+
 ## [8.0.1] - 2026-12-23
 
 - A player build of a project that installed Addressables without creating its settings no longer shows "Startup failed". The step is skipped, as in the editor.

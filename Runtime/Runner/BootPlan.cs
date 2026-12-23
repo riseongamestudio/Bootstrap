@@ -126,7 +126,6 @@ namespace RiseOn.Bootstrap {
                 for (var i = 0; i < value.Text.Count; i++) if (string.IsNullOrWhiteSpace(value.Text[i])) Error($"Stage {stage.Key}: text is required.", "Stages." + stage.Key + ".Text." + i);
             }
             if (settings.Stages.Any(x => !node.declaration.stages.Any(s => s.Key == x.Key))) Error("Settings contain an undeclared stage.", "Stages");
-            if (settings.Actions.Distinct().Count() != settings.Actions.Count) Error("Duplicate action.", "Actions");
             foreach (var action in settings.Actions) {
                 if (action is not (BootAction.Retry or BootAction.Continue or BootAction.Skip)) Error("Unknown action.", "Actions");
                 if (string.IsNullOrWhiteSpace(settings.Label(action))) Error($"{action}: button label is required.", "Actions." + action + ".Label");
