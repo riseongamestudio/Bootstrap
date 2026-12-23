@@ -16,7 +16,7 @@
     "com.annulusgames.lit-motion": "2.0.2",
     "com.cysharp.unitask": "2.5.11",
     "com.unity.modules.uielements": "1.0.0",
-    "com.unity.ugui": "2.0.0"
+    "com.unity.ugui": "2.7.0"
   },
   "repository": {
     "type": "git",
