@@ -25,7 +25,7 @@ namespace RiseOn.Bootstrap.Editor {
         public void OnPreprocessBuild(BuildReport report) {
             if (BootstrapSdk.testMarker?.Invoke() is true) return;
             var errors = Errors().ToArray();
-            if (errors.Length > 0) throw new BuildFailedException("Bootstrap:\n" + string.Join("\n", errors));
+            if (errors.Length > 0) throw new BuildFailedException("Bootstrap: fix Project Settings > RiseOn > Bootstrap before building:\n- " + string.Join("\n- ", errors));
         }
         internal static IEnumerable<string> Errors() {
             return BootSettings.Current.profiles.SelectMany(profile => BootPlan.Catalog(profile).errors.Select(error => profile.name + ": " + error)).Concat(ConfigurationErrors());

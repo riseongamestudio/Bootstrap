@@ -2,6 +2,10 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version according to [Semantic Versioning](https://semver.org/).
 
+## [9.1.1] - 2026-12-23
+
+- Every message that stops a build names the settings page and the button that fixes it.
+
 ## [9.1.0] - 2026-12-23
 
 - Add `BootstrapSdk.Translate`, which translates the texts of the loading view and the failure popup.
