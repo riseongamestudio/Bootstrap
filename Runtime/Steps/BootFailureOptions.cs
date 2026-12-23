@@ -59,10 +59,10 @@ namespace RiseOn.Bootstrap {
             var retry = context.CanRetry;
             var actions = new List<PlatformAlertAction>();
             // When another attempt cannot help, Continue is the only useful answer.
-            if (!retry || continueFromAttempt > 0 && context.Attempt >= continueFromAttempt) actions.Add(new PlatformAlertAction(continueText, PlatformAlertActionStyle.Cancel));
-            if (retry) actions.Add(new PlatformAlertAction(retryText));
+            if (!retry || continueFromAttempt > 0 && context.Attempt >= continueFromAttempt) actions.Add(new PlatformAlertAction(BootstrapSdk.Localized(continueText), PlatformAlertActionStyle.Cancel));
+            if (retry) actions.Add(new PlatformAlertAction(BootstrapSdk.Localized(retryText)));
             using (context.WaitForPlayer()) {
-                var chosen = await PlatformAlert.ShowAsync(new PlatformAlertRequest(title, message, actions), token);
+                var chosen = await PlatformAlert.ShowAsync(new PlatformAlertRequest(BootstrapSdk.Localized(title), BootstrapSdk.Localized(message), actions), token);
                 return retry && chosen == actions.Count - 1 ? BootBranch.Retry : BootBranch.Continue;
             }
         }

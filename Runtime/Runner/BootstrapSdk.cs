@@ -41,6 +41,9 @@ namespace RiseOn.Bootstrap {
                 Debug.LogWarning($"{waiter} has waited {StartWarningSeconds} seconds for boot, which has not started. Call BootstrapSdk.Start with a boot profile, or turn on Auto start in Project Settings > RiseOn > Bootstrap.");
             }
         }
+        /// <summary>Translates the texts of the settings page as the loading view and the failure popup show them. Set it before the first scene loads; return null to keep a text.</summary>
+        public static Func<string, string> Translate { get; set; }
+        internal static string Localized(string text) => Translate?.Invoke(text) ?? text;
         public static BootReport Report => session?.Report;
         internal static Func<bool> testMarker;
         internal static Func<System.Collections.Generic.Dictionary<string, (int Mode, double Delay)>> simulations;
@@ -50,6 +53,7 @@ namespace RiseOn.Bootstrap {
         internal static void Reset() {
             session?.Dispose(); session = null;
             started.TrySetCanceled(); started = NewStart();
+            Translate = null;
             run = null; activating = catalogReady = expecting = false; thread = Thread.CurrentThread.ManagedThreadId;
             SetLoop(false);
             BootCatalog.Reset(); BootSettings.Clear();

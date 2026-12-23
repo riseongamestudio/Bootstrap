@@ -2,6 +2,10 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version according to [Semantic Versioning](https://semver.org/).
 
+## [9.1.0] - 2026-12-23
+
+- Add `BootstrapSdk.Translate`, which translates the texts of the loading view and the failure popup.
+
 ## [9.0.0] - 2026-12-23
 
 Bootstrap is only the frame that declares and runs steps. The pack that owns a step handles its failure, popup included.

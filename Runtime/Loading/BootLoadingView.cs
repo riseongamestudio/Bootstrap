@@ -57,6 +57,7 @@ namespace RiseOn.Bootstrap {
             if (snapshot.Version == version && !rotate) return;
             version = snapshot.Version;
             var text = waiting ? selected.WaitingText : selected?.Text.Count > 0 ? selected.Text[textIndex % selected.Text.Count] : selected?.Name ?? "";
+            text = BootstrapSdk.Localized(text);
             if (stage != null && stage.text != text) stage.text = text;
         }
         protected virtual async UniTask ExitAsync(BootContext context, CancellationToken token) {

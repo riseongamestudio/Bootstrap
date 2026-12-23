@@ -124,6 +124,25 @@ public sealed class RetryTwice : BootFailureHandler {
 }
 ```
 
+The popup and the loading view show the texts of the settings page. For a game in several languages, translate them before the first scene loads:
+
+```csharp
+using System.Collections.Generic;
+using RiseOn.Bootstrap;
+using UnityEngine;
+
+public static class BootTexts {
+    private static readonly Dictionary<string, string> vietnamese = new() {
+        ["Can't connect"] = "Không thể kết nối",
+        ["Retry"] = "Thử lại"
+    };
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void Register() =>
+        BootstrapSdk.Translate = text => Application.systemLanguage is SystemLanguage.Vietnamese ? vietnamese.GetValueOrDefault(text) : null;
+}
+```
+
 A game that started without a step can try it again at any time. Steps that were skipped because of it follow:
 
 ```csharp
