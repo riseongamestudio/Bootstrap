@@ -258,16 +258,17 @@ namespace RiseOn.Bootstrap.Editor {
                 var enabled = EditorGUILayout.Toggle("Enabled", original.Enabled);
                 Mark(node.id, "Background");
                 var background = EditorGUILayout.Toggle("Background", original.Background);
-                var show = original.ShowBackgroundErrors;
-                if (background) {
-                    show = EditorGUILayout.Toggle("Show errors in game", show);
-                }
                 Mark(node.id, "Weight");
                 var weight = EditorGUILayout.FloatField(new GUIContent("Weight", "Positive plan weight; this is not an estimated duration."), original.Weight);
                 if (original.Enabled && !original.Background) EditorGUILayout.LabelField("Loading contribution", total > 0 ? (100d * original.Weight / total).ToString("0.#") + "%" : "Invalid weights");
                 Mark(node.id, "SlowSeconds");
                 var slow = EditorGUILayout.FloatField(new GUIContent("Slow warning (seconds)", "A warning flag only. It never retries, skips, or completes work."), original.SlowSeconds);
-                if (EditorGUI.EndChangeCheck()) ChangeStep(node, original, () => { original.Enabled = enabled; original.Background = background; original.Weight = weight; original.SlowSeconds = slow; original.ShowBackgroundErrors = show; });
+                Mark(node.id, "TimeLimit");
+                var limit = EditorGUILayout.FloatField(new GUIContent("Time limit (seconds)", "Zero waits as long as the step needs. Past the limit the step fails and On failure decides what happens. Time in the background or waiting for the player does not count."), original.TimeLimit);
+                if (EditorGUI.EndChangeCheck()) ChangeStep(node, original, () => { original.Enabled = enabled; original.Background = background; original.Weight = weight; original.SlowSeconds = slow; original.TimeLimit = limit; });
+                Mark(node.id, nameof(BootStepSettings.OnFailure));
+                ChoiceFieldUtility.Value(new GUIContent("On failure", "Ask the player opens the decision view with the recovery actions below. Continue lets the game start without the step; game code reads the outcome from the step's Result. Automatic asks for a blocking step and continues for a background step."),
+                    new[] { (original.Background ? "Automatic (continue)" : "Automatic (ask the player)", BootFailureMode.Automatic), ("Ask the player", BootFailureMode.AskPlayer), ("Continue", BootFailureMode.Continue) }, original.OnFailure, value => ChangeStep(node, original, () => original.OnFailure = value));
                 if (node.declaration.blockingSteps) EditorGUILayout.HelpBox("Gameplay handoff waits for every enabled blocking step. Configure startup requirements with Enabled and Background; dependencies are automatic. A blocking step cannot run after this handoff.", MessageType.Info);
                 foreach (var dependency in node.dependencies.Where(x => !original.After.Contains(x.id))) EditorGUILayout.LabelField("Required", BootPageRules.Caption(dependency.step.Name), Section.CutLabel);
                 DrawPredecessors(node, original);

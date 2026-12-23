@@ -38,13 +38,21 @@ namespace RiseOn.Bootstrap {
             var wait = ready.Task.AsUniTask();
             return token.CanBeCanceled ? wait.AttachExternalCancellation(token) : wait;
         }
+        /// <summary>Runs this step again after it failed, also when the game already started without it, for example when the player is back online.
+        /// Failed steps it needs run first, and steps that were skipped because of it follow. Returns the new outcome, or the current one when nothing failed.
+        /// Throws when a failed step does not support Retry.</summary>
+        public UniTask<BootResult> RetryAsync(CancellationToken token = default) {
+            if (!bound || BootstrapSdk.Session == null) throw NotRegistered();
+            BootstrapSdk.Session.Retry(this);
+            return WhenReady(token);
+        }
         private InvalidOperationException NotRegistered() => new(Name + ": this step is not registered in the running boot. Inspect BootstrapSdk.Report.Errors.");
         internal void ResetReady() {
             ready.TrySetResult(BootResult.Canceled("Attempt superseded"));
             ready = NewReady();
         }
         internal void Bind(Exception error = null) {
-            if (bound) ResetReady();
+            if (bound && Result != null) ResetReady();
             bound = true;
             if (error != null) SetReady(BootResult.Failed(new BootFailure("Bootstrap", "InvalidProfile", "Prepare", "Startup is not configured", error.Message, null, exception: error)));
         }
@@ -69,12 +77,18 @@ namespace RiseOn.Bootstrap {
     }
 
     public sealed class BootDeclaration {
-        internal readonly List<BootStep> required = new();
+        internal readonly List<BootStep> required = new(), after = new();
         internal bool blockingSteps;
         internal readonly List<BootStageDefinition> stages = new();
+        /// <summary>This step cannot work without the other one: it waits for it, and is skipped when the game goes on without it.</summary>
         public void Requires(BootStep step) {
             if (step == null) throw new ArgumentNullException(nameof(step));
             required.Add(step);
+        }
+        /// <summary>This step runs after the other one, whatever its outcome. The order does not apply while the profile disables the other step, or runs it in the background of a blocking step.</summary>
+        public void After(BootStep step) {
+            if (step == null) throw new ArgumentNullException(nameof(step));
+            after.Add(step);
         }
         /// <summary>Requires every other enabled, non-background step before handing control to gameplay.</summary>
         public void RequiresBlockingSteps() { blockingSteps = true; }

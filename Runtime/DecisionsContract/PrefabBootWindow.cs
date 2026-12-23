@@ -21,10 +21,13 @@ namespace RiseOn.Bootstrap {
             try {
                 var view = UnityEngine.Object.Instantiate(prefab, host.transform);
                 var document = view.Document;
-                if (document.panelSettings == null) throw new InvalidOperationException("Custom Decision View requires PanelSettings.");
-                panel = UnityEngine.Object.Instantiate(document.panelSettings);
-                panel.sortingOrder = sortingOrder;
-                document.panelSettings = panel;
+                // A view without a layout decides in code and shows nothing of its own.
+                if (document.panelSettings == null && document.visualTreeAsset != null) throw new InvalidOperationException("Custom Decision View requires PanelSettings.");
+                if (document.panelSettings != null) {
+                    panel = UnityEngine.Object.Instantiate(document.panelSettings);
+                    panel.sortingOrder = sortingOrder;
+                    document.panelSettings = panel;
+                }
                 host.SetActive(true);
                 var pending = view.ShowAsync(request, cancel.Token).AsTask();
                 var canceled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);

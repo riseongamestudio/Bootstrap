@@ -57,7 +57,7 @@ namespace RiseOn.Bootstrap.Tests {
 
         [Test] public void RetryAfterCompletionOnlyRestartsBackgroundBranch() {
             var blocker = new FakeStep(); var background = new OtherStep { execute = (_, _) => Task.FromResult(BootResult.Failed(Failure())) };
-            background.CreateDefaults().Background = true;
+            background.CreateDefaults().Background = true; background.CreateDefaults().OnFailure = BootFailureMode.AskPlayer;
             var dependent = new ThirdStep { dependency = background }; dependent.CreateDefaults().Background = true;
             using var run = new BootHarness(new FakeWindow(), blocker, background, dependent);
             run.Start(); run.Tick(); run.Tick();
@@ -76,7 +76,7 @@ namespace RiseOn.Bootstrap.Tests {
             var blocker = new FakeStep();
             var gate = new TaskCompletionSource<BootResult>();
             var background = new OtherStep { execute = (_, _) => gate.Task };
-            background.CreateDefaults().Background = true; background.CreateDefaults().ShowBackgroundErrors = false;
+            background.CreateDefaults().Background = true;
             var window = new FakeWindow();
             using var run = new BootHarness(window, blocker, background);
             run.Start(); run.Tick(); run.Tick();

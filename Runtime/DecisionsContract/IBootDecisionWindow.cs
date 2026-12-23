@@ -16,7 +16,8 @@ namespace RiseOn.Bootstrap {
         public long Session { get; internal set; }
         public string Step { get; internal set; }
         public int Attempt { get; internal set; }
-        public long Failure { get; internal set; }
+        /// <summary>What went wrong, as the step reported it.</summary>
+        public BootFailure Failure { get; internal set; }
         public string Group { get; internal set; }
         public long Revision { get; internal set; }
         public string Title { get; internal set; }

@@ -1,13 +1,32 @@
-# Steps have styles
+# Boot steps
 
 [Overview](../../README.md)
 
-The pack author declares a concrete BootStep object in the SDK, for example SomeSdk.Boot. Getter just returns object. The generator uses that reference; If there is no static reference, the generator holds an instance via a parameterless accessible constructor.
+For pack authors who write a step, and for game code that waits for one.
 
-CreateDefaults() returns the pack's new calendar configuration; Bootstrap profile owns all overrides. Do not save calendars in business settings. Declare only declares Requires(OtherSdk.Boot) and Stages <StageEnum> (). Text/weight has an entry for each enum member with a unique value. ExecuteAsync reports Begin(Stage.X), Progress(0..1) or Indeterminate(). Callback worker reports state via context; The Unity API must be in the Unity thread.
+## Write a step
 
-The author of the gameplay handover step calls declaration.RequiresBlockingSteps(). Graph creates real dependencies to all other steps that are Enabled and not Backgrounded, including steps declared in other packs; settings Bootstrap displays each Required line. Dev sets data needed before gameplay to blocking, work after gameplay to Background. Validator blocks background handoff and dependency loop when a blocking step waits for handoff. Contract does not wait for BootstrapSdk.WhenReady() inside step.
+- Expose one `BootStep` object from the SDK, for example `SomeSdk.Boot`. The generator finds it. Without a static reference it creates the step through a parameterless constructor.
+- `CreateDefaults()` returns the settings a new profile starts with. The profile owns every change after that; do not copy them into the pack's own settings.
+- `Declare` lists stages with `Stages<StageEnum>()`, and other steps with `Requires` or `After`. `Requires(OtherSdk.Boot)`: this step cannot work without the other one. `After(OtherSdk.Boot)`: this step only runs later, also when the other one failed.
+- `ExecuteAsync` reports `Begin(Stage.X)`, then `Progress(0..1)` or `Indeterminate()`. A worker thread may report through the context; Unity API calls stay on the main thread.
+- The step that starts gameplay calls `declaration.RequiresBlockingSteps()`. It then waits for every enabled step that is not in the background, including steps of other packs.
+- Do not wait for `BootstrapSdk.WhenReady()` inside a step.
 
-The consumer calls SomeSdk.Boot.WhenReady() after activation to get the current outcome attempt, then checks the capability. Before activating or deactivating a step in the profile, report an InvalidOperationException immediately. Canceling the waiter does not cancel the step. After Retry, call again to get a new task attempt. If an API pack is not ready, it must return a clear error.
+## Report a failure
 
-The error author provides valid domain/code/phase, title/message and action. Settings only narrows actions. Retry requires CanRetry; Continue/Skip calls RecoverAsync with a true postcondition. Degraded needs source, Skipped/NotApplicable needs reason. The original exception is kept in the report; Consumers do not log/upload sensitive payloads.
+Return `BootResult.Failed` with a stable domain and code, the phase, a title and message for the player, and the actions the step itself handles:
+
+- `Retry`: the step can run again. Set `CanRetry` too.
+- `Continue` or `Skip`: `RecoverAsync` puts the pack in a usable reduced state, for example cached values. Return `Degraded` with `postcondition: true` when steps that need this one may still run.
+
+Do not decide for the game. The game can continue without any step, also one that offers only Retry: the outcome then stays `Failed` and the steps that need it are skipped. The pack's API must therefore return a clear error, not hang, when its step failed.
+
+The original exception stays in the report. Do not put personal data in a message.
+
+## Use a step
+
+- `await SomeSdk.Boot.WhenReady()` waits for the outcome. Canceling the wait does not cancel the step.
+- `SomeSdk.Boot.Result` is that outcome, or null while the step runs.
+- `await SomeSdk.Boot.RetryAsync()` runs a failed step again, also after boot finished.
+- Calling these before boot starts is fine for a wait; a step that no profile knows throws `InvalidOperationException`.

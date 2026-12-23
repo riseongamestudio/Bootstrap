@@ -200,11 +200,13 @@ namespace RiseOn.Bootstrap.Tests {
             using var run = new BootHarness(new FakeWindow(), first, second);
             run.Start(); run.Tick(); run.Tick();
             var old = run.Snapshot.Decision;
-            gate.SetResult(Failure()); run.Tick();
+            var failure = Failure();
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("no recovery action of its profile fits"));
+            gate.SetResult(failure); run.Tick();
             Assert.That(run.Snapshot.Decision.AffectedSteps.Count, Is.EqualTo(2));
-            Assert.That(run.Snapshot.Decision.Choices, Is.Empty);
+            Assert.That(run.Snapshot.Decision.Choices.Select(x => x.Action), Is.EqualTo(new[] { BootAction.Retry }));
             Assert.That(run.Answer(old, BootAction.Retry), Is.False);
-            Assert.That(run.Answer(run.Snapshot.Decision, BootAction.Retry), Is.False);
+            Assert.That(run.Answer(run.Snapshot.Decision, BootAction.Continue), Is.False);
             Assert.That(run.Completed.IsCompleted, Is.False);
 
             static BootResult Failure() {

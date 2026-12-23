@@ -8,7 +8,8 @@ namespace RiseOn.Bootstrap {
         internal BootStep step;
         internal BootStepSettings settings;
         internal BootDeclaration declaration;
-        internal readonly List<BootNode> dependencies = new();
+        // Every step this one waits for, and those of them it cannot work without.
+        internal readonly List<BootNode> dependencies = new(), required = new();
     }
     internal sealed class BootPlan {
         internal readonly List<BootNode> nodes = new();
@@ -39,7 +40,12 @@ namespace RiseOn.Bootstrap {
                 foreach (var required in node.declaration.required) {
                     var dependency = nodes.FirstOrDefault(x => ReferenceEquals(x.step, required));
                     if (dependency == null) AddError($"{node.id}: required step is missing ({required.Name}).", node.id, "After");
-                    else node.dependencies.Add(dependency);
+                    else { node.dependencies.Add(dependency); node.required.Add(dependency); }
+                }
+                foreach (var after in node.declaration.after) {
+                    var dependency = nodes.FirstOrDefault(x => ReferenceEquals(x.step, after));
+                    if (dependency == null || !dependency.settings.Enabled || dependency.settings.Background && !node.settings.Background) continue;
+                    if (!node.dependencies.Contains(dependency)) node.dependencies.Add(dependency);
                 }
                 foreach (var after in node.settings.After) {
                     var dependency = nodes.FirstOrDefault(x => x.id == after);
@@ -98,6 +104,8 @@ namespace RiseOn.Bootstrap {
             void Error(string message, string field = "Owner") { AddError($"{node.id}: {message}", node.id, field); }
             if (!Positive(settings.Weight)) Error("Weight must be positive and finite.", "Weight");
             if (!Positive(settings.SlowSeconds)) Error("Slow threshold must be positive and finite.", "SlowSeconds");
+            if (settings.TimeLimit is not 0 && !Positive(settings.TimeLimit)) Error("Time limit must be zero or a positive, finite number of seconds.", nameof(BootStepSettings.TimeLimit));
+            if (settings.OnFailure is not (BootFailureMode.Automatic or BootFailureMode.AskPlayer or BootFailureMode.Continue)) Error("Unknown failure mode.", nameof(BootStepSettings.OnFailure));
             if (string.IsNullOrWhiteSpace(settings.FailureTitle)) Error("Error title is required.", nameof(BootStepSettings.FailureTitle));
             if (string.IsNullOrWhiteSpace(settings.FailureMessage)) Error("Error message is required.", nameof(BootStepSettings.FailureMessage));
             if (string.IsNullOrWhiteSpace(settings.WaitingText)) Error("Player-wait text is required.", nameof(BootStepSettings.WaitingText));

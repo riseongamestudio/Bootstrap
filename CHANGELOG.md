@@ -2,6 +2,21 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version according to [Semantic Versioning](https://semver.org/).
 
+## [8.0.0] - 2026-12-23
+
+- The game decides what a failure means. **Continue** and **Skip** work for every step, also when its pack offers only Retry. The outcome stays `Failed`, and steps that need it are skipped.
+- **On failure** per step: Automatic, Ask the player or Continue. Automatic asks for a blocking step and continues for a background step.
+- **Time limit** per step fails a step that never answers. Zero, the default, waits as before.
+- `step.RetryAsync()` runs a failed step again, also after the game started without it. Steps that were skipped because of it follow.
+- `declaration.After(step)` orders two steps without making one depend on the outcome of the other.
+- `BootDecisionRequest.Failure` is the `BootFailure`, so a custom view can decide by cause. `BootDecisionView.ShowNativeAsync` passes a request to the native dialog, and a view without a layout may decide in code only.
+- A failure with no usable recovery action no longer leaves the player on the loading screen: the dialog offers Retry, or Continue when Retry is impossible.
+- Steps that need a skipped or continued step no longer wait forever.
+- A new step setting offers Retry and Continue. Steps saved in a profile keep their actions.
+- **Breaking:** `BootStepSettings.ShowBackgroundErrors` is gone. Set **On failure** to Ask the player for a background step whose error the player must see. It used to open a dialog over the game by default.
+- **Breaking:** `BootDecisionRequest.Failure` was a number. Use `Revision` to tell requests apart.
+- Declare the dependency on `com.unity.ugui`, which the loading view uses.
+
 ## [7.0.0] - 2026-12-23
 
 - **Breaking:** the settings field "Decision View Custom" is now "Custom Decision View" (`customDecisionView`); assign it again.

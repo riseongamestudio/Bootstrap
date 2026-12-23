@@ -20,7 +20,10 @@ namespace RiseOn.Bootstrap {
             internal float?[] fractions;
             internal double wall, active, queue, user, start, end;
             internal bool settled;
+            internal bool accepted, recovering, timedOut;
+            internal double limitFrom;
             internal string root;
+            internal bool Done => accepted || settled && result?.Valid is true;
         }
         private sealed class Modal {
             internal Attempt attempt;
@@ -146,14 +149,17 @@ namespace RiseOn.Bootstrap {
                     else if (attempt.state is BootState.Running && !modalBusy) attempt.active += dt;
                     else attempt.queue += dt;
                 }
-                if (attempt.settled && attempt.result?.Outcome is BootOutcome.Failed && attempt.root != null && (!completed.Task.IsCompleted || attempt.node.settings.ShowBackgroundErrors)) {
+                if (AwaitsDecision(attempt)) {
                     attempt.wall += dt;
                     if (ReferenceEquals(decisionOwner, attempt)) attempt.user += dt;
                     else attempt.queue += dt;
                 }
                 if (attempt.task != null && attempt.task.IsCompleted && !attempt.settled) Settle(attempt);
+                var limit = attempt.node.settings.TimeLimit;
+                if (limit > 0 && attempt.task != null && !attempt.settled && attempt.active - attempt.limitFrom >= limit) TimeOut(attempt, limit);
             }
-            if (retry != null && retry.All(x => current[x].task == null || current[x].task.IsCompleted)) {
+            // A step that ignored its time limit may never end, so its retry does not wait for it.
+            if (retry != null && retry.All(x => current[x].task == null || current[x].task.IsCompleted || current[x].timedOut)) {
                 foreach (var node in retry) Reset(node, current[node].number + 1);
                 retry = null;
             }
@@ -161,15 +167,18 @@ namespace RiseOn.Bootstrap {
                 foreach (var node in plan.nodes) {
                     var attempt = current[node];
                     if (!node.settings.Enabled || attempt.task != null || attempt.settled) continue;
-                    var blocked = node.dependencies.Select(x => current[x]).FirstOrDefault(x => x.state is BootState.BlockedByDependency || x.result != null && !x.result.AllowsDependents);
+                    var blocked = node.dependencies.Select(x => current[x]).FirstOrDefault(x => x.state is BootState.BlockedByDependency || x.settled && !x.Done);
                     if (blocked != null) { attempt.state = BootState.BlockedByDependency; attempt.root = blocked.root ?? blocked.node.id; continue; }
-                    if (node.dependencies.Any(x => current[x].result == null || !current[x].result.AllowsDependents)) continue;
+                    // The game went on without a step this one needs. Steps that only come later in the order still run.
+                    var missing = node.required.Select(x => current[x]).FirstOrDefault(x => x.Done && !x.result.AllowsDependents);
+                    if (missing != null) { attempt.root = null; Finish(attempt, BootResult.Skipped($"Needs {missing.node.id}, which is unavailable: {missing.result}")); continue; }
+                    if (node.dependencies.Any(x => !current[x].Done)) continue;
                     if (node.step.Lane != null && current.Values.Any(x => x != attempt && x.task != null && !x.task.IsCompleted && x.node.step.Lane == node.step.Lane)) continue;
                     Run(attempt);
                 }
             }
             PumpDecision();
-            if (!completed.Task.IsCompleted && plan.nodes.Where(x => x.settings.Enabled && !x.settings.Background).All(x => current[x].result?.Valid is true)) {
+            if (!completed.Task.IsCompleted && plan.nodes.Where(x => x.settings.Enabled && !x.settings.Background).All(x => current[x].Done)) {
                 completed.TrySetResult(true);
             }
             if (!summarized && completed.Task.IsCompletedSuccessfully) Summarize();
@@ -199,25 +208,54 @@ namespace RiseOn.Bootstrap {
                 else Finish(attempt, attempt.task.GetAwaiter().GetResult() ?? throw new InvalidOperationException("Step returned no result."));
             } catch (Exception exception) { Fail(attempt, exception); }
         }
+        private void TimeOut(Attempt attempt, float limit) {
+            var settings = attempt.node.settings;
+            attempt.timedOut = true;
+            Finish(attempt, BootResult.Failed(new("Bootstrap", "TimeLimit", Phase(attempt), settings.FailureTitle, settings.FailureMessage, attempt.node.step.CanRetry ? new[] { BootAction.Retry } : null,
+                exception: new TimeoutException($"The step did not finish within its time limit of {limit} seconds."))));
+            attempt.cancel.Cancel();
+        }
+        private static string Phase(Attempt attempt) => attempt.stage < 0 ? "Execute" : attempt.node.declaration.stages[attempt.stage].Key;
         private void Fail(Attempt attempt, Exception exception) {
-            Finish(attempt, BootResult.Failed(new("Managed", exception.GetType().FullName, attempt.stage < 0 ? "Execute" : attempt.node.declaration.stages[attempt.stage].Key,
+            Finish(attempt, BootResult.Failed(new("Managed", exception.GetType().FullName, Phase(attempt),
                 attempt.node.settings.FailureTitle, attempt.node.settings.FailureMessage, attempt.node.step.CanRetry ? new[] { BootAction.Retry } : Array.Empty<BootAction>(), exception: exception)));
         }
         private void Finish(Attempt attempt, BootResult result) {
             if (attempt.settled) return;
             // Only this session may cancel an attempt. A step that cancels itself, such as an SDK timeout, would leave the player waiting with no choice.
             if (result.Outcome is BootOutcome.Canceled && !attempt.cancel.IsCancellationRequested) { Fail(attempt, new OperationCanceledException(result.Reason)); return; }
+            if (result.Outcome is BootOutcome.Failed) {
+                Log(attempt, result);
+                if (!attempt.node.settings.AsksPlayer && !attempt.recovering && Handles(result.Failure, BootAction.Continue)) { Recover(attempt, BootAction.Continue); return; }
+            }
             attempt.result = result; attempt.settled = true; attempt.end = timeline;
             attempt.state = result.Valid ? BootState.Finished : BootState.WaitingForRecovery;
             attempt.node.step.SetReady(result);
             if (result.Valid) for (var i = 0; i < attempt.fractions.Length; i++) attempt.fractions[i] = 1;
             else {
                 attempt.root = result.Failure?.Group ?? attempt.node.id;
+                if (result.Outcome is BootOutcome.Failed && !attempt.node.settings.AsksPlayer) Accept(attempt);
+            }
+
+            static void Log(Attempt attempt, BootResult result) {
                 var failure = result.Failure;
-                Debug.LogError($"Bootstrap {attempt.node.id}, attempt {attempt.number}: {failure?.Domain}/{failure?.Code ?? result.Reason}" +
-                    (failure == null ? "" : $"\n{failure.Title}: {failure.Message}") + (failure?.Exception == null ? "" : "\n" + failure.Exception));
+                Debug.LogError($"Bootstrap {attempt.node.id}, attempt {attempt.number}: {failure.Domain}/{failure.Code}\n{failure.Title}: {failure.Message}" + (failure.Exception == null ? "" : "\n" + failure.Exception));
             }
         }
+        private static bool Handles(BootFailure failure, BootAction action) => failure.Actions.Contains(action);
+        // The game goes on without the step: its outcome stays Failed, and the steps that need it are skipped.
+        private static void Accept(Attempt attempt) {
+            attempt.accepted = true; attempt.state = BootState.Finished; attempt.root = null;
+            for (var i = 0; i < attempt.fractions.Length; i++) attempt.fractions[i] = 1;
+        }
+        private void Recover(Attempt attempt, BootAction action) {
+            attempt.node.step.ResetReady();
+            attempt.recovering = true; attempt.limitFrom = attempt.active;
+            attempt.settled = false; attempt.state = BootState.Running; attempt.result = null; attempt.root = null;
+            try { attempt.task = attempt.node.step.RecoverAsync(action, new BootContext(this, attempt), attempt.cancel.Token).AsTask(); }
+            catch (Exception exception) { attempt.task = null; Fail(attempt, exception); }
+        }
+        private static bool AwaitsDecision(Attempt attempt) => attempt.settled && !attempt.accepted && attempt.root != null && attempt.result?.Outcome is BootOutcome.Failed;
         private void Reset(BootNode node, int number) {
             node.step.Bind(plan.errors.Count > 0 ? new InvalidOperationException("Invalid boot profile: " + string.Join("; ", plan.errors)) : null);
             var attempt = new Attempt { node = node, number = number, state = BootState.Pending, fractions = new float?[node.declaration.stages.Count] };
@@ -241,7 +279,7 @@ namespace RiseOn.Bootstrap {
                 }
             }
             if (decision == null && !modalBusy) {
-                var attempt = current.Values.FirstOrDefault(x => x.settled && x.result?.Outcome is BootOutcome.Failed && (!completed.Task.IsCompleted || x.node.settings.ShowBackgroundErrors) && x.root != null);
+                var attempt = current.Values.FirstOrDefault(AwaitsDecision);
                 if (attempt != null) {
                     decisionOwner = attempt;
                     modalBusy = true; fallback = false;
@@ -262,19 +300,21 @@ namespace RiseOn.Bootstrap {
                 var owner = context.decisionOwner;
                 var members = context.current.Values.Where(x => x.root == owner.root && x.result?.Outcome is BootOutcome.Failed).ToArray();
                 var affected = members.SelectMany(x => context.Descendants(x.node)).Distinct().Select(x => x.id).ToArray();
-                var choices = owner.result.Failure.Actions.Distinct().Where(action => members.All(x => x.result.Failure.Actions.Contains(action) && x.node.settings.Actions.Contains(action) && (action is not BootAction.Retry || x.node.step.CanRetry)))
-                    .Select(action => new BootDecisionChoice(action, owner.node.settings.Label(action))).ToArray();
+                var actions = owner.node.settings.Actions.Distinct().Where(action => members.All(x => x.node.settings.Actions.Contains(action)) && (action is not BootAction.Retry || CanRetry(members))).ToArray();
+                // An empty dialog would keep the player on the loading screen for good.
+                var empty = actions.Length is 0;
+                if (empty) actions = new[] { CanRetry(members) ? BootAction.Retry : BootAction.Continue };
+                var choices = actions.Select(action => new BootDecisionChoice(action, owner.node.settings.Label(action))).ToArray();
                 if (context.decision != null && context.decisionMembers.SequenceEqual(members) && context.decision.AffectedSteps.SequenceEqual(affected) && context.decision.Choices.Select(x => x.Action).SequenceEqual(choices.Select(x => x.Action))) return;
-                var failure = owner.result.Failure;
-                var serial = ++context.failureSerial;
-                var failureId = context.decision?.Failure ?? serial;
+                if (empty) Debug.LogError($"Bootstrap {owner.node.id}: no recovery action of its profile fits this failure, so the player gets {actions[0]}. Choose the actions in Project Settings > RiseOn > Bootstrap.");
                 context.decisionCancel?.Cancel(); context.decisionCancel?.Dispose();
                 context.decisionTask = null;
                 context.decisionMembers = members;
-                context.decision = new() { Session = context.Id, Step = owner.node.id, Attempt = owner.number, Failure = failureId, Revision = serial, Group = owner.root, Title = owner.node.settings.FailureTitle, Message = owner.node.settings.FailureMessage, Choices = Array.AsReadOnly(choices), AffectedSteps = Array.AsReadOnly(affected) };
+                context.decision = new() { Session = context.Id, Step = owner.node.id, Attempt = owner.number, Failure = owner.result.Failure, Revision = ++context.failureSerial, Group = owner.root, Title = owner.node.settings.FailureTitle, Message = owner.node.settings.FailureMessage, Choices = Array.AsReadOnly(choices), AffectedSteps = Array.AsReadOnly(affected) };
                 context.decisionCancel = CancellationTokenSource.CreateLinkedTokenSource(context.cancel.Token);
-                if (choices.Length > 0) context.OpenDecision(context.fallback);
+                context.OpenDecision(context.fallback);
             }
+            static bool CanRetry(Attempt[] members) => members.All(x => x.node.step.CanRetry && Handles(x.result.Failure, BootAction.Retry));
         }
         private void OpenDecision(bool useNative) {
             try {
@@ -288,22 +328,44 @@ namespace RiseOn.Bootstrap {
 
             var members = decisionMembers;
             decisionMembers = Array.Empty<Attempt>();
-            var affected = decision.AffectedSteps.ToArray();
-            decision = null; decisionOwner = null; decisionTask = null; modalBusy = false;
-            decisionCancel?.Cancel(); decisionCancel?.Dispose(); decisionCancel = null;
-            if (action is BootAction.Retry) {
-                retry = plan.nodes.Where(x => affected.Contains(x.id) && (!completed.Task.IsCompleted || x.settings.Background)).ToList();
-                foreach (var node in retry) current[node].cancel.Cancel();
-                foreach (var node in retry) current[node].root = null;
-            } else {
-                foreach (var owner in members) {
-                    owner.node.step.ResetReady();
-                    owner.settled = false; owner.state = BootState.Running; owner.result = null; owner.root = null;
-                    try { owner.task = owner.node.step.RecoverAsync(action, new BootContext(this, owner), owner.cancel.Token).AsTask(); }
-                    catch (Exception exception) { Fail(owner, exception); }
-                }
+            CloseDecision();
+            if (action is BootAction.Retry) Restart(members);
+            else foreach (var owner in members) {
+                if (Handles(owner.result.Failure, action)) Recover(owner, action);
+                else Accept(owner);
             }
             Publish(); return true;
+        }
+        private void CloseDecision() {
+            decision = null; decisionOwner = null; decisionTask = null; modalBusy = false;
+            decisionCancel?.Cancel(); decisionCancel?.Dispose(); decisionCancel = null;
+        }
+        /// <summary>Runs a failed step again, or the failed steps it waits for, together with the steps that were skipped because of them.</summary>
+        internal void Retry(BootStep step) {
+            if (disposed) return;
+            var needed = new List<BootNode> { plan.nodes.First(x => ReferenceEquals(x.step, step)) };
+            for (var i = 0; i < needed.Count; i++) needed.AddRange(needed[i].required.Where(x => !needed.Contains(x)));
+            var failed = needed.Select(x => current[x]).Where(x => x.settled && x.result?.Outcome is BootOutcome.Failed && retry?.Contains(x.node) is not true).ToArray();
+            if (failed.Length is 0) return;
+            var final = failed.FirstOrDefault(x => !x.node.step.CanRetry);
+            if (final != null) throw new InvalidOperationException(final.node.step.Name + ": this step cannot run again in this app session. " + final.result);
+            if (decision != null && decisionMembers.Any(failed.Contains)) {
+                failed = failed.Union(decisionMembers).ToArray();
+                decisionMembers = Array.Empty<Attempt>();
+                CloseDecision();
+            }
+            Restart(failed);
+            Publish();
+        }
+        private void Restart(Attempt[] failed) {
+            var affected = failed.SelectMany(x => Descendants(x.node)).ToHashSet();
+            // Steps that already ran keep their outcome.
+            var nodes = plan.nodes.Where(x => failed.Contains(current[x]) || affected.Contains(x) && current[x].task == null && x.settings.Enabled).ToList();
+            foreach (var node in nodes) {
+                current[node].cancel.Cancel(); current[node].root = null;
+                if (node.step.Result != null) node.step.ResetReady();
+            }
+            retry = retry == null ? nodes : retry.Union(nodes).ToList();
         }
         private IEnumerable<BootNode> Descendants(BootNode root) {
             var found = new HashSet<BootNode> { root };
@@ -331,8 +393,8 @@ namespace RiseOn.Bootstrap {
             var blocking = plan.nodes.Where(x => x.settings.Enabled && !x.settings.Background).ToArray();
             var denominator = blocking.Sum(x => (double)x.settings.Weight);
             var progress = denominator > 0 ? (float)(blocking.Sum(x => (double)x.settings.Weight * states[plan.nodes.IndexOf(x)].Target) / denominator) : (completed.Task.IsCompletedSuccessfully ? 1 : 0);
-            if (!completed.Task.IsCompletedSuccessfully) progress = Math.Min(progress, .999999f);
-            var indeterminate = blocking.Any(x => !current[x].settled && current[x].fractions.Any(p => !p.HasValue));
+            progress = completed.Task.IsCompletedSuccessfully ? 1 : Math.Min(progress, .999999f);
+            var indeterminate = !completed.Task.IsCompletedSuccessfully && blocking.Any(x => !current[x].settled && current[x].fractions.Any(p => !p.HasValue));
             var next = new BootSnapshot { Profile = profile, Session = Id, Version = version + 1, State = SnapshotState(), Steps = Array.AsReadOnly(states), Target = progress, Indeterminate = indeterminate, Paused = paused, ActiveSeconds = ActiveSeconds, Decision = decision, Errors = Array.AsReadOnly(errors.ToArray()) };
             if (!Same(Snapshot, next)) { Snapshot = next; version++; }
             Report = new() { Profile = profile, ElapsedSeconds = timeline, Session = Id, Source = Application.isEditor ? "Editor" : "Player", Completed = completed.Task.IsCompletedSuccessfully, Errors = Array.AsReadOnly(errors.ToArray()), Attempts = Array.AsReadOnly(history.Select(a => new BootAttemptReport { Step = a.node.id, HasStarted = a.task != null || a.start > 0 || a.result?.Outcome is BootOutcome.Failed, Name = a.node.step.Name, RootError = a.result?.Outcome is BootOutcome.Failed ? a.result.Failure?.Group ?? a.node.id : a.root, ExecutionSource = simulations != null && simulations.TryGetValue(a.node.id, out var simulation) && simulation.Mode is not 0 ? "EditorSimulation" : Application.isEditor ? "Editor" : "Player", Attempt = a.number, Background = a.node.settings.Background, Started = a.start, Ended = a.end, WallSeconds = a.wall, ActiveSeconds = a.active, QueueSeconds = a.queue, UserSeconds = a.user, Result = a.result }).ToArray()) };

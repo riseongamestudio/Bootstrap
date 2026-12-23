@@ -90,14 +90,20 @@ namespace RiseOn.Bootstrap.Tests {
             Assert.That(run.Snapshot.Errors.Any(x => x.Contains(background ? "handoff must be blocking" : "Dependency cycle")), Is.True);
             Assert.That(handoff.runs, Is.Zero); Assert.That(required.runs, Is.Zero);
         }
-        [TestCase(false)] [TestCase(true)]
-        public void GameplayHandoffKeepsUnmetPostconditionBlocking(bool failed) {
-            var required = new FakeStep { execute = (_, _) => Task.FromResult(failed ? BootResult.Failed(Failure()) : BootResult.Skipped("No decision")) };
+        [Test] public void GameplayHandoffWaitsForTheAnswerToAFailure() {
+            var required = new FakeStep { execute = (_, _) => Task.FromResult(BootResult.Failed(Failure())) };
             var handoff = new OtherStep { handoff = true };
             using var run = new BootHarness(new FakeWindow(), required, handoff);
             run.Start(); run.Tick(); run.Tick();
             Assert.That(handoff.runs, Is.Zero); Assert.That(run.Completed.IsCompleted, Is.False);
             Assert.That(run.Snapshot.Steps.Single(x => x.Name == handoff.Name).State, Is.EqualTo(BootState.BlockedByDependency));
+        }
+        [Test] public void GameplayHandoffRunsAfterAStepThatIsUnavailableWithoutFailing() {
+            var required = new FakeStep { execute = (_, _) => Task.FromResult(BootResult.Skipped("No decision")) };
+            var handoff = new OtherStep { handoff = true };
+            using var run = new BootHarness(new FakeWindow(), required, handoff);
+            run.Start(); run.Tick(); run.Tick(); run.Tick();
+            Assert.That(handoff.runs, Is.EqualTo(1)); Assert.That(run.Completed.IsCompletedSuccessfully, Is.True);
         }
         internal class DisabledStep : FakeStep { }
         [Test] public void IndependentBranchesInterleaveAndLaneExcludesContention() {
@@ -106,12 +112,14 @@ namespace RiseOn.Bootstrap.Tests {
             Assert.That(a.runs, Is.EqualTo(1)); Assert.That(b.runs, Is.Zero); Assert.That(c.runs, Is.EqualTo(1));
             gate.SetResult(BootResult.Succeeded()); run.Tick(); run.Tick(); Assert.That(b.runs, Is.EqualTo(1));
         }
-        [TestCase(BootOutcome.Skipped)] [TestCase(BootOutcome.NotApplicable)] [TestCase(BootOutcome.Degraded)] [TestCase(BootOutcome.Failed)] [TestCase(BootOutcome.Canceled)]
-        public void OutcomeDoesNotImplyDependencyReadiness(BootOutcome outcome) {
+        [TestCase(BootOutcome.Skipped, true)] [TestCase(BootOutcome.NotApplicable, true)] [TestCase(BootOutcome.Degraded, true)] [TestCase(BootOutcome.Failed, false)] [TestCase(BootOutcome.Canceled, false)]
+        public void OutcomeDoesNotImplyDependencyReadiness(BootOutcome outcome, bool completes) {
             if (outcome is BootOutcome.Canceled) LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Bootstrap .*OperationCanceledException"));
             var a = new FakeStep { execute = (_, _) => Task.FromResult(Result(outcome)) }; var b = new OtherStep { dependency = a };
             using var run = new BootHarness(new FakeWindow(), a, b); run.Start(); run.Tick(); run.Tick();
-            Assert.That(b.runs, Is.Zero); Assert.That(run.Completed.IsCompleted, Is.False);
+            // A step without the one it needs is skipped, so the game still starts. Only a failure waits for an answer.
+            Assert.That(b.runs, Is.Zero); Assert.That(run.Completed.IsCompleted, Is.EqualTo(completes));
+            if (completes) Assert.That(b.Result.Outcome, Is.EqualTo(BootOutcome.Skipped));
             static BootResult Result(BootOutcome outcome) { return outcome switch { BootOutcome.Skipped => BootResult.Skipped("NoFill"), BootOutcome.NotApplicable => BootResult.NotApplicable("Platform"), BootOutcome.Degraded => BootResult.Degraded("Default", false), BootOutcome.Canceled => BootResult.Canceled("Canceled"), _ => BootResult.Failed(Failure()) }; }
         }
         [TestCase(true)] [TestCase(false)] public void AStepThatCancelsItselfOffersRetry(bool throws) {
@@ -148,13 +156,14 @@ namespace RiseOn.Bootstrap.Tests {
         }
         [Test] public void IndependentErrorsHaveSerializedDecisionRequests() {
             var a = new FakeStep { execute = (_, _) => Task.FromResult(BootResult.Failed(Failure())) }; var b = new OtherStep { execute = (_, _) => Task.FromResult(BootResult.Failed(Failure())) }; var window = new FakeWindow();
-            a.CreateDefaults().Actions.Add(BootAction.Continue);
             using var run = new BootHarness(window, a, b); run.Start(); run.Tick(); run.Tick(); Assert.That(window.shown, Is.EqualTo(1));
             Assert.That(run.Answer(run.Snapshot.Decision, BootAction.Continue), Is.True); run.Tick(); run.Tick(); Assert.That(window.shown, Is.EqualTo(2));
         }
-        [Test] public void FailureWithoutAllowedActionsRemainsBlocking() {
-            var a = new FakeStep { execute = (_, _) => Task.FromResult(BootResult.Failed(Failure())) }; a.CreateDefaults().Actions.Clear();
-            using var run = new BootHarness(new FakeWindow(), a); run.Start(); run.Tick(); run.Tick(); Assert.That(run.Snapshot.Decision.Choices, Is.Empty); Assert.That(run.Completed.IsCompleted, Is.False);
+        [Test] public void FailureWithoutAllowedActionsOffersRetry() {
+            var failure = BootResult.Failed(Failure());
+            var a = new FakeStep { execute = (_, _) => Task.FromResult(failure) }; a.CreateDefaults().Actions.Clear();
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("no recovery action of its profile fits"));
+            using var run = new BootHarness(new FakeWindow(), a); run.Start(); run.Tick(); run.Tick(); Assert.That(run.Snapshot.Decision.Choices.Select(x => x.Action), Is.EqualTo(new[] { BootAction.Retry })); Assert.That(run.Completed.IsCompleted, Is.False);
         }
         [Test] public void SettingsAreFrozenAndOldSnapshotsAreImmutable() {
             var gate = new TaskCompletionSource<BootResult>(); var a = new FakeStep { execute = (_, _) => gate.Task };

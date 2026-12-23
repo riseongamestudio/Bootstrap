@@ -16,16 +16,27 @@ namespace RiseOn.Bootstrap {
         internal BootStageSettings Copy() { return new(key, text.ToArray()) { weight = weight }; }
     }
 
+    /// <summary>What the game does when a step fails.</summary>
+    public enum BootFailureMode {
+        /// <summary>A blocking step asks the player; a background step lets the game go on.</summary>
+        Automatic,
+        /// <summary>Opens the decision view with the step's recovery actions.</summary>
+        AskPlayer,
+        /// <summary>Goes on without asking. The game reads the outcome from the step.</summary>
+        Continue
+    }
+
     [Serializable]
     public sealed class BootStepSettings {
         [SerializeField] private bool enabled = true;
         [SerializeField] private bool background;
         [SerializeField] private float weight = 1;
         [SerializeField] private float slowSeconds = 10;
-        [SerializeField] private bool showBackgroundErrors = true;
+        [SerializeField] private float timeLimit;
+        [SerializeField] private BootFailureMode onFailure;
         [SerializeField] private List<string> after = new();
         [SerializeField] private List<BootStageSettings> stages = new();
-        [SerializeField] private List<BootAction> actions = new() { BootAction.Retry };
+        [SerializeField] private List<BootAction> actions = new() { BootAction.Retry, BootAction.Continue };
         [SerializeField] private string retryText = "Retry";
         [SerializeField] private string continueText = "Continue";
         [SerializeField] private string skipText = "Skip";
@@ -36,7 +47,10 @@ namespace RiseOn.Bootstrap {
         public bool Background { get => background; set => background = value; }
         public float Weight { get => weight; set => weight = value; }
         public float SlowSeconds { get => slowSeconds; set => slowSeconds = value; }
-        public bool ShowBackgroundErrors { get => showBackgroundErrors; set => showBackgroundErrors = value; }
+        /// <summary>Seconds of work after which the step fails, or zero to wait as long as it needs. Time in the background or waiting for the player does not count.</summary>
+        public float TimeLimit { get => timeLimit; set => timeLimit = value; }
+        public BootFailureMode OnFailure { get => onFailure; set => onFailure = value; }
+        internal bool AsksPlayer => onFailure is BootFailureMode.AskPlayer || onFailure is BootFailureMode.Automatic && !background;
         internal List<string> After => after;
         public List<BootStageSettings> Stages => stages;
         public List<BootAction> Actions => actions;
@@ -48,7 +62,7 @@ namespace RiseOn.Bootstrap {
         public string WaitingText { get => waitingText; set => waitingText = value; }
         internal string Label(BootAction action) { return action switch { BootAction.Retry => retryText, BootAction.Continue => continueText, BootAction.Skip => skipText, _ => "" }; }
         internal BootStepSettings Copy() {
-            var copy = new BootStepSettings { enabled = enabled, background = background, weight = weight, slowSeconds = slowSeconds, showBackgroundErrors = showBackgroundErrors, retryText = retryText, continueText = continueText, skipText = skipText };
+            var copy = new BootStepSettings { enabled = enabled, background = background, weight = weight, slowSeconds = slowSeconds, timeLimit = timeLimit, onFailure = onFailure, retryText = retryText, continueText = continueText, skipText = skipText };
             copy.after = new(after); copy.stages = stages.Select(x => x.Copy()).ToList(); copy.actions = new(actions);
             copy.failureTitle = failureTitle; copy.failureMessage = failureMessage; copy.waitingText = waitingText;
             return copy;

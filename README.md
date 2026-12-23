@@ -8,6 +8,7 @@ Typed application startup steps with dependencies, readable state, loading progr
 - [Installation](#installation)
 - [Overview](#overview)
 - [Quick start](#quick-start)
+- [When a step fails](#when-a-step-fails)
 - [Components](#components)
 - [Change log](#change-log)
 - [License](#license)
@@ -24,6 +25,7 @@ Typed application startup steps with dependencies, readable state, loading progr
 | `com.annulusgames.lit-motion` | Automatic, OpenUPM registry | Loading view motion |
 | `com.cysharp.unitask` | Automatic, OpenUPM registry | Async API |
 | `com.unity.modules.uielements` | Automatic, built into Unity | Decision views |
+| `com.unity.ugui` | Automatic, built into Unity | Loading view |
 | `com.unity.addressables` | Optional, add it yourself | Turns on the Addressables integration |
 
 ## Installation
@@ -38,7 +40,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.bootstrap": "7.0.0"
+    "com.riseon.bootstrap": "8.0.0"
   }
 }
 ```
@@ -79,6 +81,47 @@ public sealed class GameStartStep : BootStep {
     // Add GameStartStep to a boot profile in Project Settings. Any code can wait for boot:
     public static async UniTask WaitAsync() => await BootstrapSdk.WhenReady();
 }
+```
+
+## When a step fails
+
+A step reports what went wrong. The game decides what happens next, per step and per profile, in Project Settings > RiseOn > Bootstrap.
+
+| What happens | Default | What the game can change |
+|---|---|---|
+| A blocking step fails | The player gets Retry and Continue | **On failure**, **Recovery actions**, their texts, the title and the message |
+| A background step fails | The game goes on; the error is logged | **On failure**: Ask the player |
+| A step cannot run again in this session | The dialog leaves out Retry | The step's pack decides this |
+| The player or the settings continue without a step | Its outcome stays Failed, or the pack uses its own fallback; steps that need it are skipped | Read `SomeSdk.Boot.Result` and choose what to show |
+| A step never answers | Boot waits; the loading view shows the slow text | **Time limit**: past it, the step fails like any other |
+| The step works again later, for example back online | Nothing runs by itself | Call `SomeSdk.Boot.RetryAsync()` |
+| No recovery action fits the failure | The player gets Retry, or Continue when Retry is impossible; an error names the setting | **Recovery actions** |
+| The profile is invalid | Boot does not run; `WhenReady` throws and the Console lists the errors | Fix the profile |
+
+**On failure** has three modes. Automatic asks for a blocking step and continues for a background step. Ask the player always opens the dialog. Continue never does.
+
+To decide by cause, assign a **Custom Decision View**. It gets the failure and returns one of the offered choices. It can show its own UI Toolkit layout, answer without showing anything, or pass the request to the native dialog:
+
+```csharp
+using System.Linq;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using RiseOn.Bootstrap;
+
+public sealed class GameBootDecisions : BootDecisionView {
+    public override UniTask<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) {
+        var canContinue = request.Choices.Any(x => x.Action is BootAction.Continue);
+        if (request.Failure.Domain == "Auth" && canContinue) return UniTask.FromResult(BootAction.Continue);
+        return ShowNativeAsync(request, token);
+    }
+}
+```
+
+A game that started without a step can try it again at any time. Steps that were skipped because of it follow:
+
+```csharp
+var result = await SomeSdk.Boot.RetryAsync();
+if (result.Outcome is BootOutcome.Failed) ShowOfflineBadge(result.Failure);
 ```
 
 ## Components

@@ -21,6 +21,8 @@ namespace RiseOn.Bootstrap.Testing {
         public void Tick(double seconds = .016) { time += seconds; session.Tick(); }
         public void Pause(bool value) { session.Paused = value; }
         public bool Answer(BootDecisionRequest request, BootAction action) { return session.Answer(request, action); }
+        /// <summary>What <see cref="BootStep.RetryAsync"/> does in the app.</summary>
+        public void Retry(BootStep step) { session.Retry(step); }
         public void Dispose() { session.Dispose(); }
     }
 }

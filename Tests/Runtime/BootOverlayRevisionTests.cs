@@ -116,7 +116,7 @@ namespace RiseOn.Bootstrap.Tests {
         }
 
         private static BootDecisionRequest Request() {
-            return new BootDecisionRequest { Session = 1, Attempt = 1, Failure = 1, Revision = 1, Step = "Fixture", Group = "Fixture", Title = "Startup error", Message = "Try again.", Choices = new[] { new BootDecisionChoice(BootAction.Retry, "Retry") } };
+            return new BootDecisionRequest { Session = 1, Attempt = 1, Revision = 1, Step = "Fixture", Group = "Fixture", Title = "Startup error", Message = "Try again.", Choices = new[] { new BootDecisionChoice(BootAction.Retry, "Retry") } };
         }
     }
 }

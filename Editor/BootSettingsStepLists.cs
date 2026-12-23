@@ -92,7 +92,7 @@ namespace RiseOn.Bootstrap.Editor {
         private void DrawActions(BootNode node, BootStepSettings settings) {
             var profile = Profile;
             var key = StepListKey(node, "Actions");
-            using var section = Section.Foldout(key, "Recovery actions", "Actions the profile permits. The failed result still controls the available actions.", buttons: 1, padded: false,
+            using var section = Section.Foldout(key, "Recovery actions", "The choices the player gets when this step fails. Retry shows only when the step can run again. Continue and Skip start the game without the step; steps that need it are skipped, unless the pack has its own way to go on.", buttons: 1, padded: false,
                 showArrow: settings.Actions.Count > 0, onFold: (open, all) => { if (all) foreach (var action in settings.Actions) SessionState.SetBool(StepListKey(node, "Action." + action), open); });
             var missing = ((BootAction[])Enum.GetValues(typeof(BootAction))).Where(action => !settings.Actions.Contains(action)).Select(action => new SearchChoice<BootAction>(action.ToString(), action)).ToArray();
             var revision = pickRevision;

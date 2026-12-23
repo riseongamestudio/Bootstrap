@@ -1,7 +1,15 @@
-# Lifecycle and recovery
+# Boot runner
 
-The maintainer keeps the SubsystemRegistration reset run/readiness/PlayerLoop, AfterAssembliesLoaded register catalog. Auto AfterSceneLoad selects the active scene profile and calls the correct BootstrapSdk.Start port. Start freezes the profile, creates a BootRun and turns on the runner; same profile returns same reference, different profile is rejected. There is no longer a separate prepareBeforeSceneLoad pipeline.
+[Overview](../../README.md)
 
-Runner interleave independent branches on Unity threads, one task per lane. Completed only considers the blocking step. Incorrect configuration fault Completed and readiness; SDK error keeps failure/dependency/recovery in Snapshot/Report. Snapshot/report has Profile, Session, attempts, active/wall/queue/user wait, source and background jobs. Active clock removes background/modal apps; timer SDK belongs to the SDK.
+For maintainers of this package.
 
-The maintainer receives the correct choice request/session/attempt/revision once. Retry waits for the old task to settle before resetting the branch; old context is dropped. Windows own errors are logged and tried Native; Native error keeps request. Scene reload does not own the session; teardown only removes Boot's PlayerLoop node.
+- `SubsystemRegistration` resets the run. `AfterAssembliesLoaded` registers the catalog. `AfterSceneLoad` starts boot with the scene's profile when Auto start is on.
+- `BootstrapSdk.Start` freezes the profile and creates one `BootRun`. The same profile returns the same run; another profile is rejected.
+- Independent steps run interleaved on the main thread, one at a time per lane.
+- Readiness counts blocking steps only. A step is done when its result is valid, or when the game accepted its failure. An invalid profile faults readiness.
+- A dependency that is done but does not allow dependents skips the steps that `Requires` it. Steps that only come later in the order still run.
+- The slow warning and the time limit count active time: not time in the background, in a queue or in a dialog of the step.
+- Retry waits for the old task to end, except after a time limit, and drops its context. It runs the failed steps and the steps that were skipped because of them. Steps that already ran keep their outcome.
+- A decision is answered once, for the current revision. An error in the custom view opens the native dialog.
+- Loading another scene does not end the session. Teardown removes only the package's own player loop entry.
