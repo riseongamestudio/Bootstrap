@@ -105,9 +105,6 @@ namespace RiseOn.Bootstrap {
             if (!Positive(settings.Weight)) Error("Weight must be positive and finite.", "Weight");
             if (!Positive(settings.SlowSeconds)) Error("Slow threshold must be positive and finite.", "SlowSeconds");
             if (settings.TimeLimit is not 0 && !Positive(settings.TimeLimit)) Error("Time limit must be zero or a positive, finite number of seconds.", nameof(BootStepSettings.TimeLimit));
-            if (settings.OnFailure is not (BootFailureMode.Automatic or BootFailureMode.AskPlayer or BootFailureMode.Continue)) Error("Unknown failure mode.", nameof(BootStepSettings.OnFailure));
-            if (string.IsNullOrWhiteSpace(settings.FailureTitle)) Error("Error title is required.", nameof(BootStepSettings.FailureTitle));
-            if (string.IsNullOrWhiteSpace(settings.FailureMessage)) Error("Error message is required.", nameof(BootStepSettings.FailureMessage));
             if (string.IsNullOrWhiteSpace(settings.WaitingText)) Error("Player-wait text is required.", nameof(BootStepSettings.WaitingText));
             if (node.dependencies.Contains(node)) Error("A step cannot depend on itself.", "After");
             if (settings.After.Distinct().Count() != settings.After.Count) Error("Duplicate optional predecessor.", "After");
@@ -126,13 +123,10 @@ namespace RiseOn.Bootstrap {
                 for (var i = 0; i < value.Text.Count; i++) if (string.IsNullOrWhiteSpace(value.Text[i])) Error($"Stage {stage.Key}: text is required.", "Stages." + stage.Key + ".Text." + i);
             }
             if (settings.Stages.Any(x => !node.declaration.stages.Any(s => s.Key == x.Key))) Error("Settings contain an undeclared stage.", "Stages");
-            foreach (var action in settings.Actions) {
-                if (action is not (BootAction.Retry or BootAction.Continue or BootAction.Skip)) Error("Unknown action.", "Actions");
-                if (string.IsNullOrWhiteSpace(settings.Label(action))) Error($"{action}: button label is required.", "Actions." + action + ".Label");
-            }
             try {
                 foreach (var message in node.step.ValidateProfile(settings, step => nodes.FirstOrDefault(x => ReferenceEquals(x.step, step))?.settings)) Error(message);
                 if (settings.Enabled) foreach (var message in node.step.Validate()) Error(message);
+                if (settings.Enabled && settings.Options != null) foreach (var message in settings.Options.Validate()) Error(message, nameof(BootStepSettings.Options));
             }
             catch (Exception exception) { Error("Step validation failed: " + exception.Message); }
         }

@@ -9,11 +9,9 @@ namespace RiseOn.Bootstrap.Tests {
         [Test] public void DuplicateDefaultCreatesNewIdentityAndDeepCopiesEveryScheduleList() {
             var source = BootProfileSettings.Default();
             var schedule = new BootStepSettings { Weight = 7, Background = true, SlowSeconds = 23,
-                FailureTitle = "Profile title", FailureMessage = "Profile message", WaitingText = "Please wait",
-                RetryText = "Again", ContinueText = "Next", SkipText = "Later", TimeLimit = 12, OnFailure = BootFailureMode.Continue };
+                WaitingText = "Please wait", TimeLimit = 12, Options = new BootFailureOptions { OnFailure = BootFailureAction.AskPlayer, RetryText = "Again" } };
             schedule.After.Add("dependency");
             schedule.Stages.Add(new BootStageSettings("Prepare", "First", "Second") { Weight = 3 });
-            schedule.Actions.Add(BootAction.Skip);
             source.steps.Add(new BootProfileStep { id = "registered-id", settings = schedule });
             var copy = BootSettingsAuthoring.Duplicate(source, new[] { source, new BootProfileSettings { name = "DefaultCopy" } });
 
@@ -28,20 +26,15 @@ namespace RiseOn.Bootstrap.Tests {
             Assert.That(edited.settings.Weight, Is.EqualTo(7));
             Assert.That(edited.settings.Background, Is.True);
             Assert.That(edited.settings.SlowSeconds, Is.EqualTo(23));
-            Assert.That(edited.settings.TimeLimit, Is.EqualTo(12)); Assert.That(edited.settings.OnFailure, Is.EqualTo(BootFailureMode.Continue));
-            Assert.That(edited.settings.FailureTitle, Is.EqualTo("Profile title"));
-            Assert.That(edited.settings.FailureMessage, Is.EqualTo("Profile message"));
+            Assert.That(edited.settings.TimeLimit, Is.EqualTo(12));
+            var options = (BootFailureOptions)edited.settings.Options;
+            Assert.That(options, Is.Not.SameAs(schedule.Options)); Assert.That(options.OnFailure, Is.EqualTo(BootFailureAction.AskPlayer)); Assert.That(options.RetryText, Is.EqualTo("Again"));
             Assert.That(edited.settings.WaitingText, Is.EqualTo("Please wait"));
-            Assert.That(edited.settings.RetryText, Is.EqualTo("Again"));
-            Assert.That(edited.settings.ContinueText, Is.EqualTo("Next"));
-            Assert.That(edited.settings.SkipText, Is.EqualTo("Later"));
             Assert.That(edited.settings.After, Is.EqualTo(new[] { "dependency" }));
-            Assert.That(edited.settings.Actions, Is.EqualTo(new[] { BootAction.Retry, BootAction.Continue, BootAction.Skip }));
             Assert.That(edited.settings.Stages.Single().Weight, Is.EqualTo(3));
-            edited.settings.After.Clear(); edited.settings.Actions.Clear();
+            edited.settings.After.Clear();
             edited.settings.Stages[0].Text[0] = "Copy only"; edited.settings.Stages.Add(new BootStageSettings("Finish", "Done"));
             Assert.That(schedule.After, Is.EqualTo(new[] { "dependency" }));
-            Assert.That(schedule.Actions, Is.EqualTo(new[] { BootAction.Retry, BootAction.Continue, BootAction.Skip }));
             Assert.That(schedule.Stages.Single().Text, Is.EqualTo(new[] { "First", "Second" }));
         }
 

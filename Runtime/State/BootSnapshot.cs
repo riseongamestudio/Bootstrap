@@ -9,6 +9,8 @@ namespace RiseOn.Bootstrap {
         public bool Enabled { get; internal set; }
         public bool Background { get; internal set; }
         public BootState State { get; internal set; }
+        /// <summary>The failure its pack is deciding about, or null.</summary>
+        public BootFailure Failure { get; internal set; }
         public BootResult Result { get; internal set; }
         public string Stage { get; internal set; }
         public IReadOnlyList<string> Text { get; internal set; }
@@ -21,7 +23,6 @@ namespace RiseOn.Bootstrap {
         public double QueueSeconds { get; internal set; }
         public double UserSeconds { get; internal set; }
         public bool Slow { get; internal set; }
-        public string RootError { get; internal set; }
     }
     public sealed class BootSnapshot {
         public BootProfileId Profile { get; internal set; }
@@ -33,13 +34,11 @@ namespace RiseOn.Bootstrap {
         public bool Indeterminate { get; internal set; }
         public bool Paused { get; internal set; }
         public double ActiveSeconds { get; internal set; }
-        public BootDecisionRequest Decision { get; internal set; }
         public IReadOnlyList<string> Errors { get; internal set; } = Array.Empty<string>();
     }
     public sealed class BootAttemptReport {
         public bool HasStarted { get; internal set; }
         public string Name { get; internal set; }
-        public string RootError { get; internal set; }
         public string Step { get; internal set; }
         public string ExecutionSource { get; internal set; }
         public int Attempt { get; internal set; }

@@ -1,8 +1,0 @@
-.boot-light { color: rgb(26, 26, 26); }
-.boot-dark { color: rgb(245, 245, 247); }
-.boot-light .boot-card { background-color: rgb(255, 255, 255); }
-.boot-dark .boot-card { background-color: rgb(41, 41, 43); }
-.boot-light Button { color: rgb(0, 88, 190); background-color: rgb(240, 243, 248); }
-.boot-dark Button { color: rgb(115, 184, 255); background-color: rgb(55, 55, 59); }
-Button:focus { border-color: rgb(38, 130, 240); border-width: 2px; }
-Button:hover { opacity: 0.85; }

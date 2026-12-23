@@ -27,7 +27,13 @@ namespace RiseOn.Bootstrap {
         [SerializeField] internal string id = System.Guid.NewGuid().ToString("N");
         [SerializeField] internal string name = "NewProfile";
         [SerializeField] internal List<BootProfileStep> steps = new();
-        internal BootStepSettings Resolve(string step, BootStep source) { return steps.FirstOrDefault(x => x.id == step)?.settings ?? source.CreateDefaults(); }
+        internal BootStepSettings Resolve(string step, BootStep source) {
+            var defaults = source.CreateDefaults();
+            if (steps.FirstOrDefault(x => x.id == step)?.settings is not { } settings) return defaults;
+            // Saved before the pack gave its step these options.
+            if (settings.Options?.GetType() != defaults.Options?.GetType()) settings.Options = defaults.Options;
+            return settings;
+        }
         internal BootStepSettings Edit(string step, BootStep source) {
             var entry = steps.FirstOrDefault(x => x.id == step);
             if (entry == null) { entry = new() { id = step, settings = source.CreateDefaults().Copy() }; steps.Add(entry); }

@@ -16,12 +16,14 @@ namespace RiseOn.Bootstrap {
         public virtual string Name => GetType().Name;
         public virtual string Owner => GetType().Assembly.GetName().Name;
         public virtual string Lane => null;
+        /// <summary>Whether the step can run again in this app session.</summary>
         public virtual bool CanRetry => false;
         public abstract void Declare(BootDeclaration declaration);
         public abstract UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token);
-        public virtual UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
-            throw new InvalidOperationException("This step does not implement this recovery action.");
-        }
+        /// <summary>Decides what happens after a failure: a failed result, an exception or the time limit. The step's options decide unless a pack overrides this.
+        /// It may show a popup, wait, or never answer to hold the game; boot waits for the answer without a time limit.</summary>
+        public virtual UniTask<BootBranch> HandleFailureAsync(BootFailure failure, BootContext context, CancellationToken token) =>
+            context.Options<BootStepOptions>()?.HandleFailureAsync(failure, context, token) ?? UniTask.FromResult(BootBranch.Continue);
         public virtual IEnumerable<string> Validate() { yield break; }
         public virtual IEnumerable<string> ValidateProfile(BootStepSettings settings, Func<BootStep, BootStepSettings> find) { yield break; }
 
@@ -54,7 +56,7 @@ namespace RiseOn.Bootstrap {
         internal void Bind(Exception error = null) {
             if (bound && Result != null) ResetReady();
             bound = true;
-            if (error != null) SetReady(BootResult.Failed(new BootFailure("Bootstrap", "InvalidProfile", "Prepare", "Startup is not configured", error.Message, null, exception: error)));
+            if (error != null) SetReady(BootResult.Failed(new BootFailure("Bootstrap", "InvalidProfile", "Prepare", "Startup is not configured", error.Message, false, error)));
         }
         internal void ResetSession() { ResetReady(); bound = false; }
         /// <summary>Ends waits that began before boot started on steps the started boot does not contain.</summary>
@@ -101,9 +103,21 @@ namespace RiseOn.Bootstrap {
     }
 
     public enum BootOutcome { Succeeded, NotApplicable, Skipped, Degraded, Failed, Canceled }
-    public enum BootState { Pending, Running, WaitingForPlayer, WaitingForRecovery, BlockedByDependency, Finished }
-    public enum BootRunState { Prepared, Running, WaitingForRecovery, Completed, Invalid, Canceled }
-    public enum BootAction { Retry, Continue, Skip }
+    public enum BootState { Pending, Running, HandlingFailure, WaitingForPlayer, Finished }
+    public enum BootRunState { Prepared, Running, Completed, Invalid, Canceled }
+
+    /// <summary>What boot does after a step failed.</summary>
+    public readonly struct BootBranch {
+        internal readonly bool retry;
+        internal readonly BootResult result;
+        private BootBranch(bool retry, BootResult result) { this.retry = retry; this.result = result; }
+        /// <summary>Runs the step again.</summary>
+        public static BootBranch Retry => new(true, null);
+        /// <summary>Goes on without the step: its outcome stays Failed, and the steps that need it are skipped.</summary>
+        public static BootBranch Continue => default;
+        /// <summary>Goes on with another outcome, for example play without signing in.</summary>
+        public static BootBranch ContinueWith(BootResult result) => new(false, result ?? throw new ArgumentNullException(nameof(result)));
+    }
 
     public sealed class BootResult {
         public BootOutcome Outcome { get; }
@@ -133,19 +147,15 @@ namespace RiseOn.Bootstrap {
         public string Domain { get; }
         public string Code { get; }
         public string Phase { get; }
-        public string Group { get; }
         public string Title { get; }
         public string Message { get; }
         public Exception Exception { get; }
-        public IReadOnlyList<BootAction> Actions { get; }
-        public BootFailure(string domain, string code, string phase, string title, string message, IEnumerable<BootAction> actions, string group = null, Exception exception = null) {
+        /// <summary>False when running the step again cannot help, such as a missing configuration.</summary>
+        public bool CanRetry { get; }
+        public BootFailure(string domain, string code, string phase, string title, string message, bool canRetry = true, Exception exception = null) {
             if (string.IsNullOrWhiteSpace(domain) || string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(message))
                 throw new ArgumentException("Failure domain, code, title, and message are required.");
-            Domain = domain; Code = code; Phase = phase; Title = title; Message = message; Group = group; Exception = exception;
-            var choices = new List<BootAction>(actions ?? Array.Empty<BootAction>());
-            if (choices.Exists(x => x is not (BootAction.Retry or BootAction.Continue or BootAction.Skip)) || new HashSet<BootAction>(choices).Count != choices.Count)
-                throw new ArgumentException("Failure actions must be known and unique.");
-            Actions = choices.AsReadOnly();
+            Domain = domain; Code = code; Phase = phase; Title = title; Message = message; CanRetry = canRetry; Exception = exception;
         }
         public override string ToString() => Domain + "." + Code + ": " + Message;
     }

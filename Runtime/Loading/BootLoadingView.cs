@@ -43,19 +43,20 @@ namespace RiseOn.Bootstrap {
             visual = Mathf.Min(visual, snapshot.Target);
             if (!snapshot.Paused) visual = Mathf.Min(snapshot.Target, Mathf.SmoothDamp(visual, snapshot.Target, ref velocity, .2f, float.PositiveInfinity, delta));
             if (progress != null && progress.fillAmount != visual) progress.fillAmount = visual;
-            var selected = snapshot.Steps.FirstOrDefault(x => x.State is BootState.WaitingForRecovery or BootState.WaitingForPlayer)
+            var selected = snapshot.Steps.FirstOrDefault(x => x.State is BootState.WaitingForPlayer)
+                ?? snapshot.Steps.FirstOrDefault(x => x.State is BootState.HandlingFailure)
                 ?? snapshot.Steps.FirstOrDefault(x => x.Enabled && !x.Background && x.State is BootState.Running)
                 ?? snapshot.Steps.FirstOrDefault(x => x.Enabled && !x.Background && x.Result == null);
             var key = selected?.Id + ":" + selected?.Stage;
             if (stageKey != key || attempt != selected?.Attempt) { stageKey = key; attempt = selected?.Attempt ?? 0; textIndex = 0; rotated = snapshot.ActiveSeconds; velocity = 0; }
-            var waiting = snapshot.Steps.Any(x => x.State is BootState.WaitingForPlayer) || snapshot.Decision != null;
+            var waiting = selected?.State is BootState.WaitingForPlayer;
             var rotate = !waiting && !snapshot.Paused && selected?.Text.Count > 1 && snapshot.ActiveSeconds - rotated >= textInterval;
             if (rotate) { textIndex = (textIndex + 1) % selected.Text.Count; rotated = snapshot.ActiveSeconds; }
             var value = snapshot.Indeterminate ? "" : Mathf.FloorToInt(visual * 100) + "%";
             if (percent != null && percent.text != value) percent.text = value;
             if (snapshot.Version == version && !rotate) return;
             version = snapshot.Version;
-            var text = snapshot.Decision?.Message ?? (waiting ? selected?.WaitingText : selected?.Result?.Failure?.Message ?? (selected?.Text.Count > 0 ? selected.Text[textIndex % selected.Text.Count] : selected?.Name ?? ""));
+            var text = waiting ? selected.WaitingText : selected?.Text.Count > 0 ? selected.Text[textIndex % selected.Text.Count] : selected?.Name ?? "";
             if (stage != null && stage.text != text) stage.text = text;
         }
         protected virtual async UniTask ExitAsync(BootContext context, CancellationToken token) {

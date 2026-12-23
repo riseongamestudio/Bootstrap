@@ -11,5 +11,5 @@ For maintainers of this package.
 - A dependency that is done but does not allow dependents skips the steps that `Requires` it. Steps that only come later in the order still run.
 - The slow warning and the time limit count active time: not time in the background, in a queue or in a dialog of the step.
 - Retry waits for the old task to end, except after a time limit, and drops its context. It runs the failed steps and the steps that were skipped because of them. Steps that already ran keep their outcome.
-- A decision is answered once, for the current revision. An error in the custom view opens the native dialog.
+- A failed step stays unsettled until its handler answers. A handler that throws is logged and counts as Continue. Retry from code cancels a handler that still waits.
 - Loading another scene does not end the session. Teardown removes only the package's own player loop entry.

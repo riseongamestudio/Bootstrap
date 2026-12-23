@@ -51,17 +51,6 @@ namespace RiseOn.Bootstrap.Editor {
             }
             var owners = (fresh ? AssetDatabase.FindAssets("t:BootSettings").Select(AssetDatabase.GUIDToAssetPath) : AssetFindUtility.Paths("t:BootSettings")).Where(x => x.Replace('\\', '/').Contains("/Resources/") && System.IO.Path.GetFileNameWithoutExtension(x) is BootSettings.ResourcePath).ToArray();
             if (owners.Length > 1) foreach (var owner in owners) yield return new BootValidationIssue { Message = "Keep exactly one RiseOnBootstrapperSettings asset in Resources: " + owner, Target = BootIssueTarget.Asset, Asset = owner }.WithIdentity("settings.duplicate", "Keep exactly one Bootstrap settings asset in Resources.");
-            if (settings.customDecisionView != null) {
-                var view = settings.customDecisionView;
-                if (!UnityEditor.PrefabUtility.IsPartOfPrefabAsset(view) || view.transform.parent != null || !view.gameObject.activeSelf || !view.enabled)
-                    yield return new BootValidationIssue { Message = "Custom Decision View must be an active prefab root with an enabled BootDecisionView.", Field = nameof(BootSettings.customDecisionView) }.WithIdentity("decision.root", "Custom Decision View must be an active prefab root with an enabled BootDecisionView.");
-                if (view.Document == null || view.Document.panelSettings == null && view.Document.visualTreeAsset != null || !view.Document.enabled || view.GetComponentsInChildren<UnityEngine.UIElements.UIDocument>(true).Length != 1)
-                    yield return new BootValidationIssue { Message = "Custom Decision View requires one enabled UIDocument with PanelSettings.", Field = nameof(BootSettings.customDecisionView) }.WithIdentity("decision.document", "Custom Decision View requires one enabled UIDocument with PanelSettings.");
-                if (view.GetComponentInChildren<Canvas>(true) != null || view.GetComponentInChildren<UnityEngine.EventSystems.EventSystem>(true) != null)
-                    yield return new BootValidationIssue { Message = "Custom Decision View must use UI Toolkit and must not contain a Canvas or EventSystem.", Field = nameof(BootSettings.customDecisionView) }.WithIdentity("decision.toolkit", "Custom Decision View must use UI Toolkit without a Canvas or EventSystem.");
-            }
-            if (settings.decisionSortingOrder < short.MinValue || settings.decisionSortingOrder > short.MaxValue)
-                yield return new BootValidationIssue { Message = "Decision sorting order must fit Unity's sorting order range.", Field = nameof(BootSettings.decisionSortingOrder) }.WithIdentity("decision.order", "Decision sorting order must fit Unity sorting order range.");
             if (settings.loadingSortingOrder < short.MinValue || settings.loadingSortingOrder > short.MaxValue)
                 yield return new BootValidationIssue { Message = "Loading sorting order must fit Unity's sorting order range.", Field = nameof(BootSettings.loadingSortingOrder) }.WithIdentity("loading.order", "Loading sorting order must fit Unity sorting order range.");
         }

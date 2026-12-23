@@ -41,6 +41,7 @@ namespace RiseOn.Bootstrap.Editor {
             if (pendingStep != null) { Select(pendingStep); pendingStep = null; }
         }
         public override void OnDeactivate() {
+            ReleaseOptions();
             pickRevision++;
             try { Leave(EditorUtility.DisplayDialog); }
             catch (Exception error) { Debug.LogError("Bootstrap profile keys remain unapplied: " + error.Message); }
@@ -99,19 +100,12 @@ namespace RiseOn.Bootstrap.Editor {
                 if (GUILayout.Button(issue.Button)) ShowIssue(issue);
             }
             if (!AssetDatabase.Contains(settings)) {
-                EditorGUILayout.HelpBox("Create project settings to save startup steps and the decision window.", MessageType.Info);
+                EditorGUILayout.HelpBox("Create project settings to save startup steps.", MessageType.Info);
                 if (GUILayout.Button("Create Bootstrap settings")) CreateAsset();
             }
             DrawProfiles(settings);
             using (var section = Section.Foldout("Bootstrap.Common", "Startup", "Scene owns scene loading. Configure its startup pair here when Scene is installed.")) {
                 if (section.Open) {
-                    Mark(null, nameof(BootSettings.customDecisionView));
-                    var decision = (BootDecisionView)EditorGUI.ObjectField(FieldRect(new GUIContent("Custom Decision View", "Custom Decision View: optional UIDocument view shown in Player builds. Empty uses native dialogs on devices and UI Toolkit simulation in Editor.")), settings.customDecisionView, typeof(BootDecisionView), false);
-                    if (decision != settings.customDecisionView) Change(settings, () => settings.customDecisionView = decision);
-                    if (decision == null) EditorGUILayout.HelpBox("Empty uses the built-in view, the native dialog on devices.", MessageType.None);
-                    Mark(null, nameof(BootSettings.decisionSortingOrder));
-                    var decisionOrder = EditorGUI.IntField(FieldRect(new GUIContent("Decision sorting order", "Decision sorting order: default 32760. Applies to Editor simulation and custom UIDocument panels; native dialogs use OS ordering.")), settings.decisionSortingOrder);
-                    if (decisionOrder != settings.decisionSortingOrder) Change(settings, () => settings.decisionSortingOrder = decisionOrder);
                     Mark(null, nameof(BootSettings.loadingSortingOrder));
                     var loadingOrder = EditorGUI.IntField(FieldRect(new GUIContent("Loading sorting order", "Loading sorting order: default 10000, in the boot/cover band.")), settings.loadingSortingOrder);
                     if (loadingOrder != settings.loadingSortingOrder) Change(settings, () => settings.loadingSortingOrder = loadingOrder);
@@ -140,7 +134,6 @@ namespace RiseOn.Bootstrap.Editor {
                             EditorGUILayout.LabelField($"Start {(attempt.HasStarted ? attempt.Started.ToString("0.00") + "s" : "queued")} · end {(attempt.Result == null ? "pending" : attempt.Ended.ToString("0.00") + "s")} · {attempt.Result?.Outcome.ToString() ?? "Unfinished"}", Section.CutLabel);
                             EditorGUILayout.LabelField($"Wall {attempt.WallSeconds:0.00}s · active {attempt.ActiveSeconds:0.00}s", Section.CutLabel);
                             EditorGUILayout.LabelField($"Queue {attempt.QueueSeconds:0.00}s · player {attempt.UserSeconds:0.00}s · {attempt.ExecutionSource}", Section.CutLabel);
-                            if (attempt.RootError != null) EditorGUILayout.LabelField("Root group", attempt.RootError, Section.CutLabel);
                             if (attempt.Result?.Failure is BootFailure failure) {
                                 EditorGUILayout.LabelField($"{failure.Domain}/{failure.Code} · {failure.Phase}", Section.CutLabel);
                                 EditorGUILayout.LabelField(failure.Title + ": " + failure.Message, EditorStyles.wordWrappedLabel);
@@ -181,10 +174,6 @@ namespace RiseOn.Bootstrap.Editor {
             if (step == null && field == nameof(BootSettings.shaders)) SessionState.SetBool("Bootstrap.Shaders", true);
             if (step != null) {
                 var prefix = "Bootstrap.Step." + profileId + "." + step;
-                if (field.StartsWith("Actions", StringComparison.Ordinal)) {
-                    SessionState.SetBool(prefix + ".Actions", true);
-                    foreach (BootAction action in Enum.GetValues(typeof(BootAction))) SessionState.SetBool(prefix + ".Action." + action, true);
-                }
                 if (field == "After") SessionState.SetBool(prefix + ".After", true);
                 if (field.StartsWith("Stages", StringComparison.Ordinal)) {
                     SessionState.SetBool(prefix + ".Stages", true);
@@ -238,12 +227,11 @@ namespace RiseOn.Bootstrap.Editor {
         private void SetStepExpanded(BootNode node, bool open) {
             var prefix = "Bootstrap.Step." + profileId + "." + node.id;
             SessionState.SetBool(prefix, open);
-            foreach (var list in new[] { "After", "Stages", "Actions" }) SessionState.SetBool(prefix + "." + list, open);
+            foreach (var list in new[] { "After", "Stages" }) SessionState.SetBool(prefix + "." + list, open);
             foreach (var stage in node.settings.Stages) {
                 SessionState.SetBool(prefix + ".Stages." + stage.Key, open);
                 SessionState.SetBool(prefix + ".Stages." + stage.Key + ".Text", open);
             }
-            foreach (BootAction action in Enum.GetValues(typeof(BootAction))) SessionState.SetBool(prefix + ".Action." + action, open);
         }
         private void DrawStep(BootNode node, double total) {
                 ScriptUtility.Field(new GUIContent("Script", node.step.Owner), node.step.GetType());
@@ -264,23 +252,16 @@ namespace RiseOn.Bootstrap.Editor {
                 Mark(node.id, "SlowSeconds");
                 var slow = EditorGUILayout.FloatField(new GUIContent("Slow warning (seconds)", "A warning flag only. It never retries, skips, or completes work."), original.SlowSeconds);
                 Mark(node.id, "TimeLimit");
-                var limit = EditorGUILayout.FloatField(new GUIContent("Time limit (seconds)", "Zero waits as long as the step needs. Past the limit the step fails and On failure decides what happens. Time in the background or waiting for the player does not count."), original.TimeLimit);
+                var limit = EditorGUILayout.FloatField(new GUIContent("Time limit (seconds)", "Zero waits as long as the step needs. Past the limit the step fails like any other. Time in the background or waiting for the player does not count."), original.TimeLimit);
                 if (EditorGUI.EndChangeCheck()) ChangeStep(node, original, () => { original.Enabled = enabled; original.Background = background; original.Weight = weight; original.SlowSeconds = slow; original.TimeLimit = limit; });
-                Mark(node.id, nameof(BootStepSettings.OnFailure));
-                ChoiceFieldUtility.Value(new GUIContent("On failure", "Ask the player opens the decision view with the recovery actions below. Continue lets the game start without the step; game code reads the outcome from the step's Result. Automatic asks for a blocking step and continues for a background step."),
-                    new[] { (original.Background ? "Automatic (continue)" : "Automatic (ask the player)", BootFailureMode.Automatic), ("Ask the player", BootFailureMode.AskPlayer), ("Continue", BootFailureMode.Continue) }, original.OnFailure, value => ChangeStep(node, original, () => original.OnFailure = value));
                 if (node.declaration.blockingSteps) EditorGUILayout.HelpBox("Gameplay handoff waits for every enabled blocking step. Configure startup requirements with Enabled and Background; dependencies are automatic. A blocking step cannot run after this handoff.", MessageType.Info);
                 foreach (var dependency in node.dependencies.Where(x => !original.After.Contains(x.id))) EditorGUILayout.LabelField("Required", BootPageRules.Caption(dependency.step.Name), Section.CutLabel);
                 DrawPredecessors(node, original);
                 DrawStages(node, original);
-                Mark(node.id, nameof(BootStepSettings.FailureTitle));
-                var title = EditorGUILayout.TextField("Error title", original.FailureTitle);
-                Mark(node.id, nameof(BootStepSettings.FailureMessage));
-                var message = EditorGUILayout.TextField("Error message", original.FailureMessage);
                 Mark(node.id, nameof(BootStepSettings.WaitingText));
                 var waiting = EditorGUILayout.TextField("Player-wait text", original.WaitingText);
-                if (title != original.FailureTitle || message != original.FailureMessage || waiting != original.WaitingText) ChangeStep(node, original, () => { original.FailureTitle = title; original.FailureMessage = message; original.WaitingText = waiting; });
-                DrawActions(node, original);
+                if (waiting != original.WaitingText) ChangeStep(node, original, () => original.WaitingText = waiting);
+                DrawOptions(node, original);
                 foreach (var editor in BootEditorCatalog.editors.Where(x => x.Supports(node.step))) editor.Draw(node.step);
                 ChoiceFieldUtility.Value(new GUIContent("Editor simulation"), new[] { ("Normal", 0), ("Failure", 1), ("Slow", 2) }, EditorPrefs.GetInt("RiseOn.Bootstrap.Simulation." + node.id), value => EditorPrefs.SetInt("RiseOn.Bootstrap.Simulation." + node.id, value));
         }

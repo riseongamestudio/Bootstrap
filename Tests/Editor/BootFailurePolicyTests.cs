@@ -12,11 +12,10 @@ using UnityEngine.TestTools;
 namespace RiseOn.Bootstrap.Tests {
     [PrebuildSetup(typeof(BootTestSetup))]
     public class BootFailurePolicyTests {
-        // A step whose pack offers Retry only, and one that cannot even retry.
-        internal class RetryOnly : FakeStep {
-            internal bool retry = true;
-            public override bool CanRetry => retry;
-            public override UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, System.Threading.CancellationToken token) => throw new InvalidOperationException("Retry only.");
+        internal class Once : FakeStep { internal bool retry = true; public override bool CanRetry => retry; }
+        [Serializable] internal sealed class Handler : BootFailureHandler {
+            [NonSerialized] internal static BootFailure seen;
+            public override UniTask<BootBranch> HandleAsync(BootFailure failure, BootContext context, System.Threading.CancellationToken token) { seen = failure; return UniTask.FromResult(BootBranch.ContinueWith(BootResult.Degraded("Local mode", true))); }
         }
         internal sealed class Late : FakeStep {
             internal BootStep first;
@@ -26,84 +25,87 @@ namespace RiseOn.Bootstrap.Tests {
 
         [SetUp] public void Setup() { BootCatalog.RegisterStages(new[] { TestStage.Prepare, TestStage.Finish }, new[] { "Prepare", "Finish" }); }
 
-        [Test] public void ContinueWorksForAPackThatOffersRetryOnly() {
+        [Test] public void WithoutOptionsTheGameGoesOnAndDependentsAreSkipped() {
             var failing = Failing(); var dependent = new OtherStep { dependency = failing }; var game = new Gameplay();
-            using var run = new BootHarness(new FakeWindow(), failing, dependent, game);
-            run.Start(); Tick(run);
-            Assert.That(run.Snapshot.Decision.Choices.Select(x => x.Action), Is.EqualTo(new[] { BootAction.Retry, BootAction.Continue }));
-            Assert.That(run.Snapshot.Decision.Failure.Code, Is.EqualTo("Offline"));
-            Assert.That(run.Answer(run.Snapshot.Decision, BootAction.Continue), Is.True); Tick(run);
+            using var run = new BootHarness(failing, dependent, game); run.Start(); Tick(run);
             Assert.That(run.Completed.IsCompletedSuccessfully, Is.True);
             Assert.That(failing.Result.Outcome, Is.EqualTo(BootOutcome.Failed)); Assert.That(failing.Result.Failure.Code, Is.EqualTo("Offline"));
             Assert.That(dependent.runs, Is.Zero); Assert.That(dependent.Result.Outcome, Is.EqualTo(BootOutcome.Skipped)); Assert.That(dependent.Result.Reason, Does.Contain("Offline"));
             Assert.That(game.runs, Is.EqualTo(1)); Assert.That(run.Snapshot.Target, Is.EqualTo(1));
         }
-        [Test] public void ContinueModeNeverAsks() {
-            var failing = Failing(); failing.settings.OnFailure = BootFailureMode.Continue; var window = new FakeWindow();
-            using var run = new BootHarness(window, failing, new Gameplay()); run.Start(); Tick(run);
-            Assert.That(run.Completed.IsCompletedSuccessfully, Is.True); Assert.That(window.shown, Is.Zero); Assert.That(failing.Result.Outcome, Is.EqualTo(BootOutcome.Failed));
+        [Test] public void APackMayGoOnWithItsOwnFallback() {
+            var step = Failing(); step.player = new(); var dependent = new OtherStep { dependency = step };
+            using var run = new BootHarness(step, dependent); run.Start(); Tick(run);
+            step.player.Answer(BootBranch.ContinueWith(BootResult.Degraded("Cached", true))); Tick(run);
+            Assert.That(step.Result.Outcome, Is.EqualTo(BootOutcome.Degraded)); Assert.That(dependent.runs, Is.EqualTo(1));
         }
-        [Test] public void ContinueModeUsesThePacksOwnWayToGoOn() {
-            var step = new FakeStep { execute = (_, _) => Task.FromResult(Failure(BootAction.Retry, BootAction.Continue)) }; step.settings.OnFailure = BootFailureMode.Continue;
-            var dependent = new OtherStep { dependency = step }; var window = new FakeWindow();
-            using var run = new BootHarness(window, step, dependent); run.Start(); Tick(run);
-            Assert.That(step.Result.Outcome, Is.EqualTo(BootOutcome.Degraded)); Assert.That(dependent.runs, Is.EqualTo(1)); Assert.That(window.shown, Is.Zero);
+        [Test] public void AHandlerThatThrowsDoesNotHoldTheGame() {
+            var step = Failing(); step.settings.Options = new Broken(); LogAssert.Expect(LogType.Error, new Regex("failure handler ended without an answer[\\s\\S]*Broken handler"));
+            using var run = new BootHarness(step); run.Start(); Tick(run); Assert.That(run.Completed.IsCompletedSuccessfully, Is.True); Assert.That(step.Result.Outcome, Is.EqualTo(BootOutcome.Failed));
         }
-        [TestCase(BootFailureMode.Automatic, 0)] [TestCase(BootFailureMode.AskPlayer, 1)]
-        public void BackgroundStepAsksOnlyWhenTheGameWantsIt(BootFailureMode mode, int shown) {
-            var failing = Failing(); failing.settings.Background = true; failing.settings.OnFailure = mode; var window = new FakeWindow();
-            using var run = new BootHarness(window, failing, new OtherStep()); run.Start(); Tick(run);
-            Assert.That(run.Completed.IsCompletedSuccessfully, Is.True); Assert.That(window.shown, Is.EqualTo(shown));
+        [Serializable] internal sealed class Broken : BootStepOptions { public override UniTask<BootBranch> HandleFailureAsync(BootFailure failure, BootContext context, System.Threading.CancellationToken token) => throw new InvalidOperationException("Broken handler"); }
+        [Test] public void HoldKeepsTheLoadingScreenUntilTheStepRunsAgain() {
+            var step = Failing(); step.settings.Options = new BootFailureOptions { OnFailure = BootFailureAction.Hold };
+            using var run = new BootHarness(step); run.Start(); Tick(run); run.Tick(600);
+            Assert.That(run.Completed.IsCompleted, Is.False); Assert.That(run.Snapshot.Steps[0].State, Is.EqualTo(BootState.HandlingFailure));
+            step.execute = null; run.Retry(step); Tick(run); Assert.That(run.Completed.IsCompletedSuccessfully, Is.True); Assert.That(step.runs, Is.EqualTo(2));
         }
-        [Test] public void AStepThatCannotRetryStillLetsThePlayerIn() {
-            var failing = Failing(); failing.retry = false; failing.settings.Actions.Clear();
-            LogAssert.Expect(LogType.Error, new Regex("no recovery action of its profile fits"));
-            using var run = new BootHarness(new FakeWindow(), failing); run.Start(); Tick(run);
-            Assert.That(run.Answer(run.Snapshot.Decision, BootAction.Continue), Is.True); Tick(run); Assert.That(run.Completed.IsCompletedSuccessfully, Is.True);
+        [Test] public void CustomHandlerOfTheGameDecides() {
+            var step = Failing(); step.settings.Options = new BootFailureOptions { OnFailure = BootFailureAction.Custom, Custom = new Handler() }; var dependent = new OtherStep { dependency = step };
+            using var run = new BootHarness(step, dependent); run.Start(); Tick(run);
+            Assert.That(Handler.seen.Code, Is.EqualTo("Offline")); Assert.That(step.Result.Source, Is.EqualTo("Local mode")); Assert.That(dependent.runs, Is.EqualTo(1));
+        }
+        [Test] public void OptionsReportWhatIsMissing() {
+            Assert.That(new BootFailureOptions().Validate(), Is.Empty);
+            Assert.That(new BootFailureOptions { OnFailure = BootFailureAction.Custom }.Validate().Count(), Is.EqualTo(1));
+            Assert.That(new BootFailureOptions { OnFailure = BootFailureAction.AskPlayer, RetryText = "" }.Validate().Count(), Is.EqualTo(1));
+            var step = new FakeStep(); step.settings.Options = new BootFailureOptions { OnFailure = BootFailureAction.Custom };
+            var plan = new BootPlan(new[] { ("Fixture", (BootStep)step) });
+            Assert.That(plan.issues.Any(x => x.Step is "Fixture" && x.Field is nameof(BootStepSettings.Options)), Is.True);
         }
         [Test] public void AMissingPostconditionSkipsDependentsInsteadOfBlockingThem() {
             var first = new FakeStep { execute = (_, _) => Task.FromResult(BootResult.Skipped("Not here")) }; var second = new OtherStep { dependency = first }; var third = new ThirdStep { dependency = second };
-            using var run = new BootHarness(new FakeWindow(), first, second, third); run.Start(); Tick(run);
+            using var run = new BootHarness(first, second, third); run.Start(); Tick(run);
             Assert.That(run.Completed.IsCompletedSuccessfully, Is.True); Assert.That(second.runs + third.runs, Is.Zero); Assert.That(third.Result.Outcome, Is.EqualTo(BootOutcome.Skipped));
         }
         [Test] public void AfterOnlyOrdersTheSteps() {
-            var failing = Failing(); failing.settings.OnFailure = BootFailureMode.Continue; var late = new Late { first = failing };
-            using var run = new BootHarness(new FakeWindow(), late, failing); run.Start(); run.Tick(); Assert.That(late.runs, Is.Zero); Tick(run);
+            var failing = Failing(); var late = new Late { first = failing };
+            using var run = new BootHarness(late, failing); run.Start(); run.Tick(); Assert.That(late.runs, Is.Zero); Tick(run);
             Assert.That(run.Completed.IsCompletedSuccessfully, Is.True); Assert.That(late.runs, Is.EqualTo(1)); Assert.That(late.Result.Outcome, Is.EqualTo(BootOutcome.Succeeded));
         }
         [TestCase(true)] [TestCase(false)] public void AfterIgnoresADisabledOrBackgroundStep(bool disabled) {
             var first = new FakeStep(); first.settings.Enabled = !disabled; first.settings.Background = !disabled; var late = new Late { first = first };
-            using var run = new BootHarness(new FakeWindow(), late, first); run.Start(); Tick(run); Assert.That(run.Completed.IsCompletedSuccessfully, Is.True); Assert.That(late.runs, Is.EqualTo(1));
+            using var run = new BootHarness(late, first); run.Start(); Tick(run); Assert.That(run.Completed.IsCompletedSuccessfully, Is.True); Assert.That(late.runs, Is.EqualTo(1));
         }
         [Test] public void TimeLimitFailsAHangingStepAndRetryRunsIt() {
-            var step = new RetryOnly { execute = (_, _) => new TaskCompletionSource<BootResult>().Task }; step.settings.TimeLimit = 5;
+            var step = new Once { player = new(), execute = (_, _) => new TaskCompletionSource<BootResult>().Task }; step.settings.TimeLimit = 5;
             LogAssert.Expect(LogType.Error, new Regex("Bootstrap/TimeLimit"));
-            using var run = new BootHarness(new FakeWindow(), step); run.Start(); run.Tick(); run.Tick(4); Assert.That(run.Snapshot.Decision, Is.Null);
-            run.Pause(true); run.Tick(90); run.Pause(false); Assert.That(run.Snapshot.Decision, Is.Null);
-            run.Tick(2); Tick(run); Assert.That(run.Snapshot.Decision.Failure.Code, Is.EqualTo("TimeLimit"));
-            step.execute = null; Assert.That(run.Answer(run.Snapshot.Decision, BootAction.Retry), Is.True); Tick(run);
+            using var run = new BootHarness(step); run.Start(); run.Tick(); run.Tick(4); Assert.That(step.player.asked, Is.Zero);
+            run.Pause(true); run.Tick(90); run.Pause(false); Assert.That(step.player.asked, Is.Zero);
+            run.Tick(2); Tick(run); Assert.That(step.player.failure.Code, Is.EqualTo("TimeLimit"));
+            step.execute = null; step.player.Answer(BootBranch.Retry); Tick(run);
             Assert.That(run.Completed.IsCompletedSuccessfully, Is.True); Assert.That(step.runs, Is.EqualTo(2));
         }
         [UnityTest] public IEnumerator RetryAfterBootRunsTheStepAndWhatItSkippedOnly() {
-            var failing = Failing(); failing.settings.OnFailure = BootFailureMode.Continue; var dependent = new OtherStep { dependency = failing }; var game = new Gameplay();
-            using var run = new BootHarness(new FakeWindow(), failing, dependent, game); run.Start(); Tick(run); Assert.That(run.Completed.IsCompletedSuccessfully, Is.True);
+            var failing = Failing(); var dependent = new OtherStep { dependency = failing }; var game = new Gameplay();
+            using var run = new BootHarness(failing, dependent, game); run.Start(); Tick(run); Assert.That(run.Completed.IsCompletedSuccessfully, Is.True);
             failing.execute = null; run.Retry(dependent);
             var wait = dependent.WhenReady().AsTask(); Assert.That(wait.IsCompleted, Is.False); Tick(run);
             while (!wait.IsCompleted) yield return null;
             Assert.That(wait.Result.Outcome, Is.EqualTo(BootOutcome.Succeeded)); Assert.That(failing.runs, Is.EqualTo(2)); Assert.That(dependent.runs, Is.EqualTo(1)); Assert.That(game.runs, Is.EqualTo(1));
             Assert.That(run.Snapshot.Target, Is.EqualTo(1)); run.Retry(failing); Tick(run); Assert.That(failing.runs, Is.EqualTo(2));
         }
-        [Test] public void RetryAnswersTheOpenDecisionAndRejectsAFinalFailure() {
-            var failing = Failing(); using var run = new BootHarness(new FakeWindow(), failing); run.Start(); Tick(run); Assert.That(run.Snapshot.Decision, Is.Not.Null);
-            failing.execute = null; run.Retry(failing); Tick(run); Assert.That(run.Snapshot.Decision, Is.Null); Assert.That(run.Completed.IsCompletedSuccessfully, Is.True);
-            var final = Failing(); final.retry = false; final.settings.OnFailure = BootFailureMode.Continue;
-            using var other = new BootHarness(new FakeWindow(), final); other.Start(); Tick(other); Assert.Throws<InvalidOperationException>(() => other.Retry(final));
+        [Test] public void RetryClosesTheOpenQuestionAndRejectsAFinalFailure() {
+            var failing = Failing(); failing.player = new(); using var run = new BootHarness(failing); run.Start(); Tick(run); Assert.That(failing.player.asked, Is.EqualTo(1));
+            failing.execute = null; run.Retry(failing); Tick(run); Assert.That(failing.player.token.IsCancellationRequested, Is.True); Assert.That(run.Completed.IsCompletedSuccessfully, Is.True);
+            var final = Failing(); final.retry = false;
+            using var other = new BootHarness(final); other.Start(); Tick(other); Assert.Throws<InvalidOperationException>(() => other.Retry(final));
         }
         private static void Tick(BootHarness run) { for (var i = 0; i < 6; i++) run.Tick(); }
-        private static RetryOnly Failing() { var failure = Failure(BootAction.Retry); return new() { execute = (_, _) => Task.FromResult(failure) }; }
-        private static BootResult Failure(params BootAction[] actions) {
+        private static Once Failing() {
             LogAssert.Expect(LogType.Error, new Regex("Store/Offline"));
-            return BootResult.Failed(new("Store", "Offline", "Connect", "No store", "The store did not answer.", actions));
+            var failure = BootResult.Failed(new("Store", "Offline", "Connect", "No store", "The store did not answer."));
+            return new() { execute = (_, _) => Task.FromResult(failure) };
         }
     }
 }

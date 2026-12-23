@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using RiseOn.Core.Editor;
 using RiseOn.Core.Editor.SearchWindow;
+using Sirenix.OdinInspector.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -89,29 +90,30 @@ namespace RiseOn.Bootstrap.Editor {
                 (from, to) => ChangeStep(node, settings, () => BootPageRules.Move(stage.Text, from, to)),
                 i => ChangeStep(node, settings, () => stage.Text.RemoveAt(i)), "Remove status text");
         }
-        private void DrawActions(BootNode node, BootStepSettings settings) {
-            var profile = Profile;
-            var key = StepListKey(node, "Actions");
-            using var section = Section.Foldout(key, "Recovery actions", "The choices the player gets when this step fails. Retry shows only when the step can run again. Continue and Skip start the game without the step; steps that need it are skipped, unless the pack has its own way to go on.", buttons: 1, padded: false,
-                showArrow: settings.Actions.Count > 0, onFold: (open, all) => { if (all) foreach (var action in settings.Actions) SessionState.SetBool(StepListKey(node, "Action." + action), open); });
-            var missing = ((BootAction[])Enum.GetValues(typeof(BootAction))).Where(action => !settings.Actions.Contains(action)).Select(action => new SearchChoice<BootAction>(action.ToString(), action)).ToArray();
-            var revision = pickRevision;
-            SectionRows.AddButton(section, 0, "recovery action", missing, action => { if (!ReferenceEquals(active, this) || revision != pickRevision || !GUI.enabled || Profile != profile || !plan.nodes.Contains(node) || settings.Actions.Contains(action)) return; ChangeStep(node, settings, () => settings.Actions.Add(action)); SessionState.SetBool(key, true); });
-            if (!section.Open) return;
-            var actions = settings.Actions.ToArray();
-            Rows(key).Draw(actions.Length, i => {
-                var action = actions[i];
-                Mark(node.id, "Actions");
-                if (!ItemHeader(StepListKey(node, "Action." + action), action.ToString(), true)) return;
-                Mark(node.id, "Actions." + action + ".Label");
-                var text = EditorGUILayout.TextField("Button label", settings.Label(action));
-                if (text != settings.Label(action)) ChangeStep(node, settings, () => {
-                    if (action is BootAction.Retry) settings.RetryText = text;
-                    else if (action is BootAction.Continue) settings.ContinueText = text;
-                    else settings.SkipText = text;
-                });
-            }, "No recovery actions permitted.", remove: i => ChangeStep(node, settings, () => settings.Actions.Remove(actions[i])), removeTooltip: "Remove the recovery action", marksFirstRow: true);
+        // The step's pack owns these fields; the page only draws them and saves the result.
+        private sealed class OptionsTree { internal BootStepOptions source; internal PropertyTree tree; }
+        private readonly Dictionary<string, OptionsTree> optionTrees = new();
+        private void DrawOptions(BootNode node, BootStepSettings settings) {
+            if (settings.Options == null) return;
+            var key = StepListKey(node, "Options");
+            if (!optionTrees.TryGetValue(key, out var view) || view.source != settings.Options) {
+                view?.tree.Dispose();
+                // The tree edits a copy, so Undo records the saved options before they change.
+                optionTrees[key] = view = new OptionsTree { source = settings.Options, tree = PropertyTree.Create(settings.Options.Copy()) };
+            }
+            Mark(node.id, nameof(BootStepSettings.Options));
+            view.tree.BeginDraw(false);
+            foreach (var property in view.tree.EnumerateTree(false)) property.Draw();
+            view.tree.EndDraw();
+            if (!view.tree.ApplyChanges()) return;
+            var edited = ((BootStepOptions)view.tree.WeakTargets[0]).Copy();
+            ChangeStep(node, settings, () => settings.Options = edited);
+            // Keep drawing the same tree, so a text field keeps the keyboard.
+            view.source = Profile.Resolve(node.id, node.step).Options;
         }
-
+        private void ReleaseOptions() {
+            foreach (var view in optionTrees.Values) view.tree.Dispose();
+            optionTrees.Clear();
+        }
     }
 }

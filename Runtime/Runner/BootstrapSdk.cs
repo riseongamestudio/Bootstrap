@@ -85,12 +85,7 @@ namespace RiseOn.Bootstrap {
                 }
                 var plan = new BootPlan(entries, BootSettings.Session.Profile(profile));
                 plan.errors.AddRange(BootCatalog.errors); plan.errors.AddRange(constructionErrors);
-                IBootDecisionWindow window = null;
-                var settings = BootSettings.Session;
-                try {
-                    window = settings.customDecisionView != null ? new PrefabBootWindow(settings.customDecisionView, settings.decisionSortingOrder) : BootCatalog.native?.Invoke();
-                } catch (Exception exception) { plan.errors.Add("Decision window construction failed: " + exception); }
-                session = new BootSession(++serial, plan, window, () => BootCatalog.native?.Invoke() ?? throw new InvalidOperationException("Native decision window is unavailable."), simulations: simulations?.Invoke(), profile: profile);
+                session = new BootSession(++serial, plan, simulations: simulations?.Invoke(), profile: profile);
                 run = new BootRun(profile, session);
                 BootStep.RejectUnregistered();
                 foreach (var error in plan.errors) Debug.LogError("Bootstrap configuration: " + error);

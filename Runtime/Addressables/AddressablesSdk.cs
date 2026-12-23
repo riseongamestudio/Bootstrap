@@ -9,7 +9,13 @@ namespace RiseOn.Bootstrap {
         public static InitializeStep Boot { get; } = new();
         public enum Stage { Initialize }
         public class InitializeStep : BootStep {
-            public override BootStepSettings CreateDefaults() { return BootSettings.Stage("Initialize", "Preparing content"); }
+            public override BootStepSettings CreateDefaults() {
+                var settings = BootSettings.Stage("Initialize", "Preparing content");
+                // Without it the game cannot load its content.
+                settings.Options = new BootFailureOptions { OnFailure = BootFailureAction.AskPlayer };
+                return settings;
+            }
+            public override bool CanRetry => true;
             public override string Name => "Initialize Addressables";
             public override void Declare(BootDeclaration declaration) { declaration.Stages<Stage>(); }
             public override async UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {

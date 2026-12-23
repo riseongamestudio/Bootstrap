@@ -15,18 +15,35 @@ For pack authors who write a step, and for game code that waits for one.
 
 ## Report a failure
 
-Return `BootResult.Failed` with a stable domain and code, the phase, a title and message for the player, and the actions the step itself handles:
+Return `BootResult.Failed` with a stable domain and code, the phase, and a title and message for the log. Pass `canRetry: false` when another attempt in this session cannot help. Exceptions and the time limit become failures too. The original exception stays in the report. Do not put personal data in a message.
 
-- `Retry`: the step can run again. Set `CanRetry` too.
-- `Continue` or `Skip`: `RecoverAsync` puts the pack in a usable reduced state, for example cached values. Return `Degraded` with `postcondition: true` when steps that need this one may still run.
+## Handle a failure
 
-Do not decide for the game. The game can continue without any step, also one that offers only Retry: the outcome then stays `Failed` and the steps that need it are skipped. The pack's API must therefore return a clear error, not hang, when its step failed.
+Your pack owns what happens next. Choose the least that fits:
 
-The original exception stays in the report. Do not put personal data in a message.
+1. Nothing to offer: do nothing. The game goes on, the outcome stays `Failed`, and steps that need this one are skipped.
+2. The usual choices: set `CanRetry` and give the step the ready-made options.
+
+   ```csharp
+   public override bool CanRetry => true;
+
+   public override BootStepSettings CreateDefaults() {
+       var settings = BootSettings.Stage("Connect", "Connecting");
+       settings.Options = new BootFailureOptions { OnFailure = BootFailureAction.AskPlayer, ContinueFromAttempt = 3 };
+       return settings;
+   }
+   ```
+
+3. More settings: derive from `BootFailureOptions`, or from `BootStepOptions` when its fields do not fit. Mark the class `[Serializable]`. Its fields show inside the step on the Bootstrap page, with Odin attributes, and `Validate` reports what is missing. Read them in the step with `context.Options<MyOptions>()`.
+4. Your own handling: override `HandleFailureAsync` in the step. Show any popup there and return a `BootBranch`. Hold `using (context.WaitForPlayer())` while the player reads it, so that time does not count as work.
+
+`BootBranch.ContinueWith(BootResult.Degraded("Cached values", postcondition: true))` lets the steps that need this one run on your fallback.
+
+Pick the default from the game's side: what does the game lose when it starts without this step? Hold the player only when that is worth it. The game can always start without a step, so the pack's API must return a clear error, not hang, when its step failed.
 
 ## Use a step
 
-- `await SomeSdk.Boot.WhenReady()` waits for the outcome. Canceling the wait does not cancel the step.
+- `await SomeSdk.Boot.WhenReady()` waits for the outcome, which comes after a failure has been answered. Canceling the wait does not cancel the step.
 - `SomeSdk.Boot.Result` is that outcome, or null while the step runs.
 - `await SomeSdk.Boot.RetryAsync()` runs a failed step again, also after boot finished.
 - Calling these before boot starts is fine for a wait; a step that no profile knows throws `InvalidOperationException`.

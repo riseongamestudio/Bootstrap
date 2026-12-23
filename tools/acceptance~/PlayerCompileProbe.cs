@@ -18,7 +18,7 @@ internal static class PlayerCompileProbe {
             Directory.CreateDirectory(output);
             var compiled = PlayerBuildInterface.CompilePlayerScripts(settings, output);
             result.assemblies = compiled.assemblies?.ToArray() ?? Array.Empty<string>();
-            var expected = new System.Collections.Generic.List<string> { "RiseOn.Bootstrap", "RiseOn.Bootstrap.CommonSteps", "RiseOn.Bootstrap.Loading", "RiseOn.Bootstrap.Decisions", "RiseOn.Bootstrap.Decisions." + (target is BuildTarget.iOS ? "IOS" : "Android") };
+            var expected = new System.Collections.Generic.List<string> { "RiseOn.Bootstrap", "RiseOn.Bootstrap.CommonSteps", "RiseOn.Bootstrap.Loading" };
             if (UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages().Any(x => x.name is "com.unity.addressables")) expected.Add("RiseOn.Bootstrap.Addressables");
             foreach (var name in expected) if (!result.assemblies.Any(path => Path.GetFileNameWithoutExtension(path) == name) || !File.Exists(Path.Combine(output, name + ".dll"))) throw new Exception("A required player assembly is missing: " + name);
             result.ok = true;

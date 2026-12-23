@@ -21,14 +21,12 @@ namespace RiseOn.Bootstrap {
         internal static readonly Dictionary<string, Entry> runtime = new();
         internal static readonly Dictionary<Type, BootStageDefinition[]> stageTypes = new();
         internal static readonly List<string> errors = new();
-        internal static Func<IBootDecisionWindow> native;
 
         public static void Register(string id, Func<BootStep> factory, bool editorCatalog) {
             var target = editorCatalog ? editor : runtime;
             if (target.ContainsKey(id)) { errors.Add($"Duplicate step registration: {id}"); return; }
             target.Add(id, new Entry { id = id, factory = factory });
         }
-        internal static void RegisterNative(Func<IBootDecisionWindow> factory) { native = factory; }
         public static void RegisterStages<T>(T[] values, string[] names) where T : struct, Enum {
             if (values.Length != names.Length) throw new ArgumentException("Invalid generated stage metadata.");
             var stages = new BootStageDefinition[values.Length];

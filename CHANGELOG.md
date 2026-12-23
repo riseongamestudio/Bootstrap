@@ -2,9 +2,20 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version according to [Semantic Versioning](https://semver.org/).
 
-## [8.0.2] - 2026-12-23
+## [9.0.0] - 2026-12-23
 
-- A step whose defaults add **Continue** or **Retry**, which a new step setting already offers, builds again. Such a step, the ones of Auth 6 and Remote Config 5 among them, stopped the build with "Duplicate action".
+Bootstrap is only the frame that declares and runs steps. The pack that owns a step handles its failure, popup included.
+
+- **Breaking:** override `BootStep.HandleFailureAsync` to answer a failure with `BootBranch.Retry`, `BootBranch.Continue` or `BootBranch.ContinueWith(result)`. It replaces `RecoverAsync`. Any failure reaches it: a failed result, an exception, a step that canceled itself, the time limit.
+- **Breaking:** a step's own settings go in a `BootStepOptions` class, set in `CreateDefaults()` and shown inside the step on the Bootstrap page. They replace **On failure**, **Recovery actions** and the failure, Retry, Continue and Skip texts, which every step used to have. Values saved in those fields are not carried over.
+- Add `BootFailureOptions`, ready-made options a pack may use: Continue, Ask Player, Hold, or Custom with a `BootFailureHandler` class of the game.
+- **Breaking:** the decision window, `BootDecisionView`, **Custom Decision View**, `BootAction` and grouped failures are gone. Independent steps that fail together each handle their own failure.
+- **Breaking:** `BootFailure` no longer takes actions or a group. Pass `canRetry: false` for a failure that another attempt cannot fix.
+- **Breaking:** `using (context.WaitForPlayer())` replaces `await context.WaitForPlayerAsync(token)`. Bootstrap no longer makes steps wait for each other to talk to the player.
+- **Breaking:** `BootState.HandlingFailure` replaces `WaitingForRecovery` and `BlockedByDependency`; a step that waits for another one stays `Pending`.
+- `WhenReady()` of a failed step completes when its failure has been answered, not before.
+- The loading view reads the system theme when it opens and when the app returns, no longer every frame.
+- An Addressables failure asks the player to retry by default.
 
 ## [8.0.1] - 2026-12-23
 

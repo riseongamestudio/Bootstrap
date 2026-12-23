@@ -14,7 +14,6 @@ namespace UnityEngine.Scripting { [System.AttributeUsage(System.AttributeTargets
 namespace UnityEditor { public class InitializeOnLoadMethodAttribute : System.Attribute {} }
 namespace RiseOn.Bootstrap {
     public abstract class BootStep {}
-    public interface IBootDecisionWindow {}
     public class BootDeclaration { public void Stages<T>() where T : struct, System.Enum {} }
     public static class BootCatalog {
         public static System.Func<BootStep> Last;
@@ -43,7 +42,6 @@ namespace RiseOn.Bootstrap.Editor {
         Check(ref count, "internal storage and public facade are one object", "public static class Sdk { internal static readonly Step boot = new Step(); public static RiseOn.Bootstrap.BootStep Boot => boot; } public class Step : RiseOn.Bootstrap.BootStep {}", null, "() => global::Sdk.Boot");
         Check(ref count, "different base-typed objects remain ambiguous", "public static class Sdk { private static readonly Step a = new Step(), b = new Step(); public static RiseOn.Bootstrap.BootStep A => a; public static RiseOn.Bootstrap.BootStep B => b; } public class Step : RiseOn.Bootstrap.BootStep {}", "BOOT001");
         Check(ref count, "constructor instance cached", "internal class Step : RiseOn.Bootstrap.BootStep {}", null, "private static global::Step instance0");
-        Check(ref count, "prefab views are not constructed by the catalog", "public class Window : RiseOn.Bootstrap.IBootDecisionWindow { private Window(int value) {} } public class Step : RiseOn.Bootstrap.BootStep {}", null, "BootCatalog.Register(");
         Check(ref count, "Editor extension", "public class View : RiseOn.Bootstrap.Editor.IBootStepEditor {}", null, "BootEditorCatalog.Register((instance0 ??=");
         Check(ref count, "private nested type", "public class Sdk { private class Step : RiseOn.Bootstrap.BootStep {} }", "BOOT001");
         Check(ref count, "generic type", "public class Step<T> : RiseOn.Bootstrap.BootStep {}", "BOOT001");

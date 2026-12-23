@@ -1,6 +1,6 @@
 # RiseOn Bootstrap
 
-Typed application startup steps with dependencies, readable state, loading progress, and recovery decisions. Package `com.riseon.bootstrap`, namespace `RiseOn.Bootstrap`.
+Typed application startup steps with dependencies, readable state, loading progress, and a place for each step to answer its own failure. Package `com.riseon.bootstrap`, namespace `RiseOn.Bootstrap`.
 
 ## Contents
 
@@ -20,11 +20,10 @@ Typed application startup steps with dependencies, readable state, loading progr
 | Unity 6000.7.0f1 or newer | Unity Hub | Editor and builds |
 | [Odin Inspector](https://odininspector.com) 4.1 | By hand from the Asset Store, before this package | Editor controls; every RiseOn package requires it |
 | `com.riseon.core` | Automatic, RiseOn registry | Settings pages and shared utilities |
-| `com.unity.modules.androidjni` | Automatic, built into Unity | Android native decision dialog |
+| `com.riseon.core.platformkit` | Automatic, RiseOn registry | The native popup of the ready-made failure options |
 | `com.unity.modules.imgui` | Automatic, built into Unity | Project Settings |
 | `com.annulusgames.lit-motion` | Automatic, OpenUPM registry | Loading view motion |
 | `com.cysharp.unitask` | Automatic, OpenUPM registry | Async API |
-| `com.unity.modules.uielements` | Automatic, built into Unity | Decision views |
 | `com.unity.ugui` | Automatic, built into Unity | Loading view |
 | `com.unity.addressables` | Optional, add it yourself | Turns on the Addressables integration |
 
@@ -40,7 +39,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.bootstrap": "8.0.2"
+    "com.riseon.bootstrap": "9.0.0"
   }
 }
 ```
@@ -52,7 +51,7 @@ Local: set the dependency to a `file:` path, `"com.riseon.bootstrap": "file:D:/p
 
 ## Overview
 
-Configure profiles at Project Settings > RiseOn > Bootstrap. `BootstrapSdk` owns the session, step graph, readiness, loading view, and recovery decisions across supported platforms; scene ownership remains with the scene package.
+Configure profiles at Project Settings > RiseOn > Bootstrap. `BootstrapSdk` owns the session, step graph, readiness, and loading view across supported platforms; scene ownership remains with the scene package.
 
 Catalog registration includes assemblies whose step types have no incoming scene reference. The generator supplies the assembly linker marker and reuses an existing declaration. Keep configured disabled rows: missing registrations remain profile errors.
 
@@ -85,34 +84,42 @@ public sealed class GameStartStep : BootStep {
 
 ## When a step fails
 
-A step reports what went wrong. The game decides what happens next, per step and per profile, in Project Settings > RiseOn > Bootstrap.
+Bootstrap only declares and runs steps. What a failure means belongs to the pack that owns the step: it handles the failure, popup included, and puts the choices it offers inside its step in Project Settings > RiseOn > Bootstrap.
 
-| What happens | Default | What the game can change |
+| What happens | What Bootstrap does | Where to change it |
 |---|---|---|
-| A blocking step fails | The player gets Retry and Continue | **On failure**, **Recovery actions**, their texts, the title and the message |
-| A background step fails | The game goes on; the error is logged | **On failure**: Ask the player |
-| A step cannot run again in this session | The dialog leaves out Retry | The step's pack decides this |
-| The player or the settings continue without a step | Its outcome stays Failed, or the pack uses its own fallback; steps that need it are skipped | Read `SomeSdk.Boot.Result` and choose what to show |
-| A step never answers | Boot waits; the loading view shows the slow text | **Time limit**: past it, the step fails like any other |
+| A step returns a failure, throws, cancels itself, or passes its time limit | Logs the error and asks the step what to do. Steps that need it wait | The options inside the step |
+| The step answers "retry" | Runs it again | |
+| The step answers "continue" | The outcome is Failed, or the fallback result the pack gives. Steps that need a failed step are skipped | Read `SomeSdk.Boot.Result` and choose what to show |
+| The step does not answer, for example while its popup is open | Waits. A blocking step holds the loading screen; a background step holds nothing | |
+| Several steps fail together | Each handles its own failure at the same time; popups open over each other | |
+| A step never finishes its work | Waits; the loading view shows the slow text | **Time limit** |
 | The step works again later, for example back online | Nothing runs by itself | Call `SomeSdk.Boot.RetryAsync()` |
-| No recovery action fits the failure | The player gets Retry, or Continue when Retry is impossible; an error names the setting | **Recovery actions** |
 | The profile is invalid | Boot does not run; `WhenReady` throws and the Console lists the errors | Fix the profile |
 
-**On failure** has three modes. Automatic asks for a blocking step and continues for a background step. Ask the player always opens the dialog. Continue never does.
+Many packs use the ready-made options:
 
-To decide by cause, assign a **Custom Decision View**. It gets the failure and returns one of the offered choices. It can show its own UI Toolkit layout, answer without showing anything, or pass the request to the native dialog:
+| On failure | Result |
+|---|---|
+| Continue | The game goes on without the step |
+| Ask Player | A native popup with Retry. **Continue From Attempt** adds Continue from that failed attempt on: 1 at once, 0 never. A step that cannot run again offers Continue only |
+| Hold | The game stays on the loading screen |
+| Custom | A class of the game decides |
+
+For **Custom**, derive a class from `BootFailureHandler` and choose it in the step. It gets the failure and can show the game's own popup, answer by cause, or wait:
 
 ```csharp
-using System.Linq;
+using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using RiseOn.Bootstrap;
 
-public sealed class GameBootDecisions : BootDecisionView {
-    public override UniTask<BootAction> ShowAsync(BootDecisionRequest request, CancellationToken token) {
-        var canContinue = request.Choices.Any(x => x.Action is BootAction.Continue);
-        if (request.Failure.Domain == "Auth" && canContinue) return UniTask.FromResult(BootAction.Continue);
-        return ShowNativeAsync(request, token);
+[Serializable]
+public sealed class RetryTwice : BootFailureHandler {
+    public override async UniTask<BootBranch> HandleAsync(BootFailure failure, BootContext context, CancellationToken token) {
+        if (!context.CanRetry || context.Attempt > 2) return BootBranch.Continue;
+        await UniTask.Delay(TimeSpan.FromSeconds(2), cancellationToken: token);
+        return BootBranch.Retry;
     }
 }
 ```

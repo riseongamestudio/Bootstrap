@@ -11,7 +11,6 @@ namespace RiseOn.Bootstrap.Tests {
         [Test] public void GeneratedProductionCatalogContainsSharedStepsAcrossAssemblies() {
             var plan = BootPlan.Catalog();
             Assert.That(plan.nodes.Any(x => ReferenceEquals(x.step, ShaderSdk.Boot)), Is.True);
-            Assert.That(BootCatalog.native, Is.Not.Null);
         }
 
         [Test] public void GeneratedCatalogPreservesPublicSdkFacadeIdentityIncludingBaseTypedProperties() {

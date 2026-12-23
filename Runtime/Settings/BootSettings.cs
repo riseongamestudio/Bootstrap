@@ -16,16 +16,6 @@ namespace RiseOn.Bootstrap {
         internal BootStageSettings Copy() { return new(key, text.ToArray()) { weight = weight }; }
     }
 
-    /// <summary>What the game does when a step fails.</summary>
-    public enum BootFailureMode {
-        /// <summary>A blocking step asks the player; a background step lets the game go on.</summary>
-        Automatic,
-        /// <summary>Opens the decision view with the step's recovery actions.</summary>
-        AskPlayer,
-        /// <summary>Goes on without asking. The game reads the outcome from the step.</summary>
-        Continue
-    }
-
     [Serializable]
     public sealed class BootStepSettings {
         [SerializeField] private bool enabled = true;
@@ -33,38 +23,24 @@ namespace RiseOn.Bootstrap {
         [SerializeField] private float weight = 1;
         [SerializeField] private float slowSeconds = 10;
         [SerializeField] private float timeLimit;
-        [SerializeField] private BootFailureMode onFailure;
         [SerializeField] private List<string> after = new();
         [SerializeField] private List<BootStageSettings> stages = new();
-        [SerializeField] private List<BootAction> actions = new() { BootAction.Retry, BootAction.Continue };
-        [SerializeField] private string retryText = "Retry";
-        [SerializeField] private string continueText = "Continue";
-        [SerializeField] private string skipText = "Skip";
-        [SerializeField] private string failureTitle = "Startup failed";
-        [SerializeField] private string failureMessage = "We couldn't finish starting the game.";
         [SerializeField] private string waitingText = "Waiting for your response";
+        [SerializeReference] private BootStepOptions options;
         public bool Enabled { get => enabled; set => enabled = value; }
         public bool Background { get => background; set => background = value; }
         public float Weight { get => weight; set => weight = value; }
         public float SlowSeconds { get => slowSeconds; set => slowSeconds = value; }
         /// <summary>Seconds of work after which the step fails, or zero to wait as long as it needs. Time in the background or waiting for the player does not count.</summary>
         public float TimeLimit { get => timeLimit; set => timeLimit = value; }
-        public BootFailureMode OnFailure { get => onFailure; set => onFailure = value; }
-        internal bool AsksPlayer => onFailure is BootFailureMode.AskPlayer || onFailure is BootFailureMode.Automatic && !background;
         internal List<string> After => after;
         public List<BootStageSettings> Stages => stages;
-        public List<BootAction> Actions => actions;
-        public string RetryText { get => retryText; set => retryText = value; }
-        public string ContinueText { get => continueText; set => continueText = value; }
-        public string SkipText { get => skipText; set => skipText = value; }
-        public string FailureTitle { get => failureTitle; set => failureTitle = value; }
-        public string FailureMessage { get => failureMessage; set => failureMessage = value; }
         public string WaitingText { get => waitingText; set => waitingText = value; }
-        internal string Label(BootAction action) { return action switch { BootAction.Retry => retryText, BootAction.Continue => continueText, BootAction.Skip => skipText, _ => "" }; }
+        /// <summary>The settings the step's pack adds to it, or null.</summary>
+        public BootStepOptions Options { get => options; set => options = value; }
         internal BootStepSettings Copy() {
-            var copy = new BootStepSettings { enabled = enabled, background = background, weight = weight, slowSeconds = slowSeconds, timeLimit = timeLimit, onFailure = onFailure, retryText = retryText, continueText = continueText, skipText = skipText };
-            copy.after = new(after); copy.stages = stages.Select(x => x.Copy()).ToList(); copy.actions = actions.Distinct().ToList();
-            copy.failureTitle = failureTitle; copy.failureMessage = failureMessage; copy.waitingText = waitingText;
+            var copy = new BootStepSettings { enabled = enabled, background = background, weight = weight, slowSeconds = slowSeconds, timeLimit = timeLimit, waitingText = waitingText, options = options?.Copy() };
+            copy.after = new(after); copy.stages = stages.Select(x => x.Copy()).ToList();
             return copy;
         }
     }
@@ -85,8 +61,6 @@ namespace RiseOn.Bootstrap {
             }
             playerScenes = mapping;
         }
-        [SerializeField] internal BootDecisionView customDecisionView;
-        [SerializeField] internal int decisionSortingOrder = 32760;
         [SerializeField] internal int loadingSortingOrder = 10000;
         [SerializeField] internal bool autoStart = true;
         [SerializeField] internal string defaultProfile = BootProfileId.DefaultGuid;

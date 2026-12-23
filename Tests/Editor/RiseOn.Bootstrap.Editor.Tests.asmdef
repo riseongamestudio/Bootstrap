@@ -10,7 +10,6 @@
     "RiseOn.Bootstrap.Loading",
     "RiseOn.Bootstrap.Testing",
     "RiseOn.Bootstrap.Testing.Editor",
-    "RiseOn.Bootstrap.Decisions",
     "UnityEngine.UI"
   ],
   "includePlatforms": [
