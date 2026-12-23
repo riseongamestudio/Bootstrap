@@ -14,11 +14,8 @@ namespace RiseOn.Bootstrap {
             public override void Declare(BootDeclaration declaration) { declaration.Stages<Stage>(); }
             public override async UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
                 context.Begin(Stage.Initialize);
-#if UNITY_EDITOR
-                // Addressables is only installed: there is no content to prepare, and initializing it would log errors.
-                if (!UnityEditor.EditorBuildSettings.TryGetConfigObject("com.unity.addressableassets", out UnityEngine.Object _))
-                    return BootResult.NotApplicable("This project has no Addressables settings. Create them in Window > Asset Management > Addressables > Groups.", postcondition: true);
-#endif
+                // Addressables is only installed: there is no content to prepare, and initializing it would fail.
+                if (!HasSettings()) return BootResult.NotApplicable("This project has no Addressables settings. Create them in Window > Asset Management > Addressables > Groups.", postcondition: true);
                 var handle = Addressables.InitializeAsync(false);
                 try {
                     while (!handle.IsDone) { token.ThrowIfCancellationRequested(); context.Progress(handle.PercentComplete); await context.NextFrameAsync(token); }
@@ -30,6 +27,12 @@ namespace RiseOn.Bootstrap {
                         else handle.Completed += finished => Addressables.Release(finished);
                     }
                 }
+            }
+            private static bool HasSettings() {
+#if UNITY_EDITOR
+                if (!UnityEditor.EditorBuildSettings.TryGetConfigObject("com.unity.addressableassets", out UnityEngine.Object _)) return false;
+#endif
+                return BootSceneProfileMap.HasAddressables;
             }
         }
     }

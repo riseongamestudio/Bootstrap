@@ -29,7 +29,8 @@ namespace RiseOn.Bootstrap.Editor {
             var root = new GameObject("Boot scene profiles") { hideFlags = HideFlags.HideInHierarchy };
             SceneManager.MoveGameObjectToScene(root, scene);
             var mapping = root.AddComponent<BootSceneProfileMap>();
-            mapping.indices = indices.ToArray(); mapping.profiles = profiles.ToArray();
+            mapping.indices = indices.ToArray(); mapping.profiles = profiles.ToArray(); mapping.hasAddressables = HasAddressables();
         }
+        internal static bool HasAddressables() { return EditorBuildSettings.TryGetConfigObject("com.unity.addressableassets", out UnityEngine.Object _); }
     }
 }

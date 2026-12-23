@@ -5,7 +5,11 @@ namespace RiseOn.Bootstrap {
     internal sealed class BootSceneProfileMap : MonoBehaviour {
         [SerializeField] internal int[] indices;
         [SerializeField] internal string[] profiles;
+        [SerializeField] internal bool hasAddressables;
+        // A player cannot ask the project, so the build writes the answer here.
+        internal static bool HasAddressables { get; private set; } = true;
         private void Awake() {
+            HasAddressables = hasAddressables;
             BootSettings.InstallSceneProfiles(indices, profiles);
             Destroy(gameObject);
         }

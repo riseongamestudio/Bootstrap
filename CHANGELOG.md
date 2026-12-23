@@ -2,6 +2,10 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version according to [Semantic Versioning](https://semver.org/).
 
+## [8.0.1] - 2026-12-23
+
+- A player build of a project that installed Addressables without creating its settings no longer shows "Startup failed". The step is skipped, as in the editor.
+
 ## [8.0.0] - 2026-12-23
 
 - The game decides what a failure means. **Continue** and **Skip** work for every step, also when its pack offers only Retry. The outcome stays `Failed`, and steps that need it are skipped.
