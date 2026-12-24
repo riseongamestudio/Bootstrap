@@ -20,7 +20,7 @@ Typed application startup steps with dependencies, readable state, loading progr
 | Unity 6000.7.0f1 or newer | Unity Hub | Editor and builds |
 | [Odin Inspector](https://odininspector.com) 4.1 | By hand from the Asset Store, before this package | Editor controls; every RiseOn package requires it |
 | `com.riseon.core` | Automatic, RiseOn registry | Settings pages and shared utilities |
-| `com.riseon.core.platformkit` | Automatic, RiseOn registry | The native popup of the ready-made failure options |
+| `com.riseon.platform` | Automatic, RiseOn registry | The native popup of the ready-made failure options, and the light or dark theme |
 | `com.unity.modules.imgui` | Automatic, built into Unity | Project Settings |
 | `com.annulusgames.lit-motion` | Automatic, OpenUPM registry | Loading view motion |
 | `com.cysharp.unitask` | Automatic, OpenUPM registry | Async API |
@@ -39,7 +39,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.bootstrap": "9.1.1"
+    "com.riseon.bootstrap": "9.2.0"
   }
 }
 ```

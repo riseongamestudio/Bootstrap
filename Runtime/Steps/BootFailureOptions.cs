@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using RiseOn.Core.PlatformKit;
+using RiseOn.Platform;
 using Sirenix.OdinInspector;
 using UnityEngine;
 
@@ -62,7 +62,7 @@ namespace RiseOn.Bootstrap {
             if (!retry || continueFromAttempt > 0 && context.Attempt >= continueFromAttempt) actions.Add(new PlatformAlertAction(BootstrapSdk.Localized(continueText), PlatformAlertActionStyle.Cancel));
             if (retry) actions.Add(new PlatformAlertAction(BootstrapSdk.Localized(retryText)));
             using (context.WaitForPlayer()) {
-                var chosen = await PlatformAlert.ShowAsync(new PlatformAlertRequest(BootstrapSdk.Localized(title), BootstrapSdk.Localized(message), actions), token);
+                var chosen = await PlatformSdk.ShowAlertAsync(new PlatformAlert(BootstrapSdk.Localized(title), BootstrapSdk.Localized(message), actions), token);
                 return retry && chosen == actions.Count - 1 ? BootBranch.Retry : BootBranch.Continue;
             }
         }

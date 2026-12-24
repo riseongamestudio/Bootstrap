@@ -4,7 +4,7 @@
   "references": [
     "UniTask",
     "RiseOn.Bootstrap",
-    "RiseOn.Core.PlatformKit",
+    "RiseOn.Platform",
     "UnityEngine.UI",
     "LitMotion"
   ],

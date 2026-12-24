@@ -3,7 +3,7 @@
   "rootNamespace": "RiseOn.Bootstrap",
   "references": [
     "UniTask",
-    "RiseOn.Core.PlatformKit"
+    "RiseOn.Platform"
   ],
   "includePlatforms": [],
   "defineConstraints": [

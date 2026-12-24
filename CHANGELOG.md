@@ -2,6 +2,10 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version according to [Semantic Versioning](https://semver.org/).
 
+## [9.2.0] - 2026-12-24
+
+- The ready-made popup comes from `com.riseon.platform`, which replaces `com.riseon.core.platformkit`. In the Editor it looks like the build target's own dialog.
+
 ## [9.1.1] - 2026-12-23
 
 - Every message that stops a build names the settings page and the button that fixes it.
@@ -188,5 +192,3 @@ Bootstrap is only the frame that declares and runs steps. The pack that owns a s
 - The prefab progress bar shows the correct amount of fill; Error group updates revision and recovery for all errors of the same root.
 - Undo/Redo refreshes plan/validation; error button leads to field, asset or Build Profile; The report has a general timeline and details for each attempt.
 - The test suite runs with both projects without settings and projects with settings; Avoid the wrong Reset callback when creating temporary settings.
-
-

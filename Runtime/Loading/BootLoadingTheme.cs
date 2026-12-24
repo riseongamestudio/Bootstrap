@@ -1,4 +1,4 @@
-﻿using RiseOn.Core.PlatformKit;
+﻿using RiseOn.Platform;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,7 +7,7 @@ namespace RiseOn.Bootstrap {
     public class BootLoadingTheme : MonoBehaviour {
         private bool? dark;
         /// <summary>Return null to preserve authored colors; otherwise return the current light/dark preference.</summary>
-        protected virtual bool? ReadTheme() { return PlatformAppearance.IsDark; }
+        protected virtual bool? ReadTheme() { return PlatformSdk.IsDark; }
         protected virtual void OnEnable() { Apply(); }
         // The player leaves the app to change the theme.
         protected virtual void OnApplicationFocus(bool focused) { if (focused) Apply(); }
