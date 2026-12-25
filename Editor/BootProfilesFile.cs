@@ -41,7 +41,7 @@ namespace RiseOn.Bootstrap.Editor {
         internal static bool Pending() {
             var entries = BootSettings.Current.profiles.ToArray();
             if (!File.Exists(CodePath) && !File.Exists(MappingPath)) return entries.Length is not 1 || entries[0].id is not BootProfileId.DefaultGuid || entries[0].name is not "Default";
-            return !File.Exists(CodePath) || !File.Exists(MappingPath) || Fingerprint(entries) != string.Join("|", Applied().Select(x => x.guid + ":" + x.name)) || File.ReadAllText(CodePath) != Render(entries).Replace("\n", "\r\n");
+            return !File.Exists(CodePath) || !File.Exists(MappingPath) || Fingerprint(entries) != string.Join("|", Applied().Select(x => x.guid + ":" + x.name)) || !GeneratedText.Matches(CodePath, Render(entries));
         }
         internal static void DiscardKeys() {
             var settings = BootSettings.Current;
