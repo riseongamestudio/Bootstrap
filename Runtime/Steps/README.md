@@ -15,7 +15,7 @@ For pack authors who write a step, and for game code that waits for one.
 
 ## Report a failure
 
-Return `BootResult.Failed` with a stable domain and code, the phase, and a title and message for the log. Pass `canRetry: false` when another attempt in this session cannot help. Exceptions and the time limit become failures too. The original exception stays in the report. Do not put personal data in a message.
+Return `BootResult.Failed` with a stable domain and code, the phase, and a title and message for the log. Pass `canRetry: false` when another attempt in this session cannot help, and `offline: true` when the cause is no internet, so that the popup offers only Retry. Exceptions and the time limit become failures too. The original exception stays in the report. Do not put personal data in a message.
 
 ## Handle a failure
 

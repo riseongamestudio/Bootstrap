@@ -32,7 +32,7 @@ namespace RiseOn.Bootstrap {
         [SerializeField, ShowIf(nameof(Asks))] private string title = "Something went wrong";
         [SerializeField, ShowIf(nameof(Asks))] private string message = "Check your internet connection and try again.";
         [SerializeField, ShowIf(nameof(Asks))] private string retryText = "Retry";
-        [SerializeField, ShowIf(nameof(Asks)), Min(0), Tooltip("From this failed attempt on, the popup also lets the player go on without the step. 1 offers it at once, 0 never.")]
+        [SerializeField, ShowIf(nameof(Asks)), Min(0), Tooltip("From this failed attempt on, the popup also lets the player go on without the step. 1 offers it at once, 0 never. A step that failed for lack of internet never offers it.")]
         private int continueFromAttempt;
         [SerializeField, ShowIf(nameof(Asks))] private string continueText = "Continue";
         [SerializeReference, ShowIf(nameof(IsCustom)), Tooltip("Derive a class from BootFailureHandler in the game and choose it here.")]
@@ -50,16 +50,16 @@ namespace RiseOn.Bootstrap {
         private bool IsCustom => onFailure is BootFailureAction.Custom;
 
         public override UniTask<BootBranch> HandleFailureAsync(BootFailure failure, BootContext context, CancellationToken token) => onFailure switch {
-            BootFailureAction.AskPlayer => AskAsync(context, token),
+            BootFailureAction.AskPlayer => AskAsync(failure, context, token),
             BootFailureAction.Hold => UniTask.Never<BootBranch>(token),
             BootFailureAction.Custom => custom.HandleAsync(failure, context, token),
             _ => UniTask.FromResult(BootBranch.Continue)
         };
-        private async UniTask<BootBranch> AskAsync(BootContext context, CancellationToken token) {
+        private async UniTask<BootBranch> AskAsync(BootFailure failure, BootContext context, CancellationToken token) {
             var retry = context.CanRetry;
             var actions = new List<PlatformAlertAction>();
             // When another attempt cannot help, Continue is the only useful answer.
-            if (!retry || continueFromAttempt > 0 && context.Attempt >= continueFromAttempt) actions.Add(new PlatformAlertAction(BootstrapSdk.Localized(continueText), PlatformAlertActionStyle.Cancel));
+            if (!retry || !failure.IsOffline && continueFromAttempt > 0 && context.Attempt >= continueFromAttempt) actions.Add(new PlatformAlertAction(BootstrapSdk.Localized(continueText), PlatformAlertActionStyle.Cancel));
             if (retry) actions.Add(new PlatformAlertAction(BootstrapSdk.Localized(retryText)));
             using (context.WaitForPlayer()) {
                 var chosen = await PlatformSdk.ShowAlertAsync(new PlatformAlert(BootstrapSdk.Localized(title), BootstrapSdk.Localized(message), actions), token);

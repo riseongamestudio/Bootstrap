@@ -2,6 +2,10 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version according to [Semantic Versioning](https://semver.org/).
 
+## [10.1.0] - 2026-12-25
+
+- `BootFailure` takes `offline: true` for a step that failed because there is no internet. **Ask Player** then offers only Retry, whatever **Continue From Attempt** says. Consent 10.1 and Ads 13.2 use it, so players without internet no longer get into the game.
+
 ## [10.0.0] - 2026-12-25
 
 - **Breaking:** the Addressables step moved to the new pack `com.riseon.addressable`, which also says what went wrong in its own words. Install it and replace `AddressablesSdk.Boot` with `AddressableSdk.Boot` from `RiseOn.Addressable`. `com.riseon.localization` and `com.riseon.ui` bring it by themselves.

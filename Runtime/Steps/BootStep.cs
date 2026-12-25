@@ -158,10 +158,12 @@ namespace RiseOn.Bootstrap {
         public Exception Exception { get; }
         /// <summary>False when running the step again cannot help, such as a missing configuration.</summary>
         public bool CanRetry { get; }
-        public BootFailure(string domain, string code, string phase, string title, string message, bool canRetry = true, Exception exception = null) {
+        /// <summary>True when the step failed because there is no internet. The popup then offers only Retry, however often it failed.</summary>
+        public bool IsOffline { get; }
+        public BootFailure(string domain, string code, string phase, string title, string message, bool canRetry = true, Exception exception = null, bool offline = false) {
             if (string.IsNullOrWhiteSpace(domain) || string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(message))
                 throw new ArgumentException("Failure domain, code, title, and message are required.");
-            Domain = domain; Code = code; Phase = phase; Title = title; Message = message; CanRetry = canRetry; Exception = exception;
+            Domain = domain; Code = code; Phase = phase; Title = title; Message = message; CanRetry = canRetry; Exception = exception; IsOffline = offline;
         }
         public override string ToString() => Domain + "." + Code + ": " + Message;
     }

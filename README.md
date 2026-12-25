@@ -38,7 +38,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.bootstrap": "10.0.0"
+    "com.riseon.bootstrap": "10.1.0"
   }
 }
 ```
@@ -102,8 +102,8 @@ Many packs use the ready-made options:
 
 | On failure | Result |
 |---|---|
-| Continue | The game goes on without the step |
-| Ask Player | A native popup with Retry. **Continue From Attempt** adds Continue from that failed attempt on: 1 at once, 0 never. A step that cannot run again offers Continue only |
+| Continue | The game goes on without the step, also without internet |
+| Ask Player | A native popup with Retry. **Continue From Attempt** adds Continue from that failed attempt on: 1 at once, 0 never. Without internet, Consent and Ads offer only Retry, so the player stays out until the internet is back. A step that cannot run again offers Continue only |
 | Hold | The game stays on the loading screen |
 | Custom | A class of the game decides |
 

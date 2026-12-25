@@ -1,11 +1,11 @@
 {
   "name": "com.riseon.bootstrap",
-  "version": "10.0.0",
+  "version": "10.1.0",
   "displayName": "RiseOn Bootstrap",
   "description": "Typed application boot steps, recovery, and loading progress for Unity.",
   "unity": "6000.7",
   "unityRelease": "0f1",
-  "documentationUrl": "https://github.com/riseongamestudio/Bootstrap/blob/v10.0.0/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/Bootstrap/blob/v10.1.0/README.md",
   "author": {
     "name": "RiseOn"
   },
