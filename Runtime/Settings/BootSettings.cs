@@ -74,7 +74,6 @@ namespace RiseOn.Bootstrap {
             if (playerScenes == null) throw new InvalidOperationException("The build is missing its boot scene profile mapping. Build with the Bootstrap build processor enabled.");
             return new BootProfileId(playerScenes.TryGetValue(index, out var profile) ? profile : defaultProfile);
         }
-        [SerializeField] internal List<ShaderVariantCollection> shaders = new();
         internal static BootSettings Current {
             get {
                 if (current != null) return current;

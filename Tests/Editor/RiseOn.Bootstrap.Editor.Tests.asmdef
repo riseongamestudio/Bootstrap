@@ -6,7 +6,6 @@
     "RiseOn.Core.Editor",
     "RiseOn.Bootstrap",
     "RiseOn.Bootstrap.Editor",
-    "RiseOn.Bootstrap.CommonSteps",
     "RiseOn.Bootstrap.Loading",
     "RiseOn.Bootstrap.Testing",
     "RiseOn.Bootstrap.Testing.Editor",

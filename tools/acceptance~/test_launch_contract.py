@@ -65,7 +65,7 @@ class LaunchContractTests(unittest.TestCase):
 
     def test_bootstrapper_all_cases_delegate_and_preserve_failure(self):
         module = load(Path(__file__).with_name('run.py'))
-        for case in ['targets', 'addressables', 'template', 'sandbox', 'settings']:
+        for case in ['targets', 'template', 'sandbox', 'settings']:
             for code in [0, 124, 126]:
                 with self.subTest(case=case, code=code):
                     self.calls.clear()

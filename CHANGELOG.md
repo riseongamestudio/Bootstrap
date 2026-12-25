@@ -2,6 +2,12 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version according to [Semantic Versioning](https://semver.org/).
 
+## [10.0.0] - 2026-12-25
+
+- **Breaking:** the Addressables step moved to the new pack `com.riseon.addressable`, which also says what went wrong in its own words. Install it and replace `AddressablesSdk.Boot` with `AddressableSdk.Boot` from `RiseOn.Addressable`. `com.riseon.localization` and `com.riseon.ui` bring it by themselves.
+- **Breaking:** the shader warmup step and `ShaderSdk` are gone. To warm up shaders, record a `GraphicsStateCollection` and warm it up in a step of the game.
+- Added `declaration.Extends(step)` for a step that finishes the work of another one, like cloud saves on top of local saves. Whoever requires that other step now requires the extension too, without knowing it.
+
 ## [9.2.0] - 2026-12-24
 
 - The ready-made popup comes from `com.riseon.platform`, which replaces `com.riseon.core.platformkit`. In the Editor it looks like the build target's own dialog.

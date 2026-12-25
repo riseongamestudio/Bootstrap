@@ -79,13 +79,19 @@ namespace RiseOn.Bootstrap {
     }
 
     public sealed class BootDeclaration {
-        internal readonly List<BootStep> required = new(), after = new();
+        internal readonly List<BootStep> required = new(), after = new(), extended = new();
         internal bool blockingSteps;
         internal readonly List<BootStageDefinition> stages = new();
         /// <summary>This step cannot work without the other one: it waits for it, and is skipped when the game goes on without it.</summary>
         public void Requires(BootStep step) {
             if (step == null) throw new ArgumentNullException(nameof(step));
             required.Add(step);
+        }
+        /// <summary>This step completes the other one, as a cloud save completes the save on the device: it requires that step, and every step that requires that step requires this one too, without knowing about it.
+        /// Dependents do not get this step while the profile disables it, or runs it in the background of a blocking step.</summary>
+        public void Extends(BootStep step) {
+            if (step == null) throw new ArgumentNullException(nameof(step));
+            extended.Add(step);
         }
         /// <summary>This step runs after the other one, whatever its outcome. The order does not apply while the profile disables the other step, or runs it in the background of a blocking step.</summary>
         public void After(BootStep step) {

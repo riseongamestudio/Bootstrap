@@ -25,7 +25,6 @@ Typed application startup steps with dependencies, readable state, loading progr
 | `com.annulusgames.lit-motion` | Automatic, OpenUPM registry | Loading view motion |
 | `com.cysharp.unitask` | Automatic, OpenUPM registry | Async API |
 | `com.unity.ugui` | Automatic, built into Unity | Loading view |
-| `com.unity.addressables` | Optional, add it yourself | Turns on the Addressables integration |
 
 ## Installation
 
@@ -39,7 +38,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.bootstrap": "9.2.0"
+    "com.riseon.bootstrap": "10.0.0"
   }
 }
 ```
@@ -58,6 +57,8 @@ Catalog registration includes assemblies whose step types have no incoming scene
 ## Quick start
 
 Create Bootstrap settings, define profiles and steps, then activate one profile once. Use `declaration.Requires(...)` for dependencies and `BootstrapSdk.WhenReady()` for blocking readiness.
+
+A step that finishes the work of another one declares `declaration.Extends(other)`. Every step that requires `other` then requires the extension too. An extension that is disabled, or that runs in the background of a blocking step, is left out.
 
 Headless setup exposes typed `bootstrap.settings.create` and `bootstrap.profiles.apply` through the Core AI CLI. See the [preview/apply contract](Editor/README.md#headless-ai-cli).
 

@@ -10,6 +10,8 @@ namespace RiseOn.Bootstrap {
         internal BootDeclaration declaration;
         // Every step this one waits for, and those of them it cannot work without.
         internal readonly List<BootNode> dependencies = new(), required = new();
+        // Steps this one requires only because they extend another step it requires, with that step.
+        internal readonly Dictionary<BootNode, BootNode> pulledBy = new();
     }
     internal sealed class BootPlan {
         internal readonly List<BootNode> nodes = new();
@@ -37,7 +39,7 @@ namespace RiseOn.Bootstrap {
                 }
             }
             foreach (var node in nodes) {
-                foreach (var required in node.declaration.required) {
+                foreach (var required in node.declaration.required.Concat(node.declaration.extended)) {
                     var dependency = nodes.FirstOrDefault(x => ReferenceEquals(x.step, required));
                     if (dependency == null) AddError($"{node.id}: required step is missing ({required.Name}).", node.id, "After");
                     else { node.dependencies.Add(dependency); node.required.Add(dependency); }
@@ -57,8 +59,9 @@ namespace RiseOn.Bootstrap {
                         if (!node.dependencies.Contains(dependency)) node.dependencies.Add(dependency);
                     if (node.settings.Enabled && node.settings.Background) AddError($"{node.id}: a gameplay handoff must be blocking.", node.id, "Background");
                 }
-                Validate(node);
             }
+            foreach (var node in nodes) PullExtensions(node, nodes);
+            foreach (var node in nodes) Validate(node);
             var visited = new HashSet<BootNode>();
             var path = new List<BootNode>();
             foreach (var node in nodes) Visit(node, visited, path, this);
@@ -70,6 +73,19 @@ namespace RiseOn.Bootstrap {
                 nodes.Clear(); nodes.AddRange(ordered);
             }
 
+            // Extensions of one step do not pull each other in: they declare Extends, not Requires.
+            static void PullExtensions(BootNode node, List<BootNode> nodes) {
+                var bases = nodes.Where(x => node.declaration.required.Contains(x.step)).ToList();
+                for (var i = 0; i < bases.Count; i++) {
+                    foreach (var extension in nodes) {
+                        if (extension == node || node.required.Contains(extension) || !extension.declaration.extended.Contains(bases[i].step)) continue;
+                        if (!extension.settings.Enabled || extension.settings.Background && !node.settings.Background) continue;
+                        node.required.Add(extension); node.pulledBy.Add(extension, bases[i]); bases.Add(extension);
+                        if (!node.dependencies.Contains(extension)) node.dependencies.Add(extension);
+                    }
+                }
+            }
+
             static void Order(BootNode node, HashSet<BootNode> visited, List<BootNode> ordered) {
                 if (!visited.Add(node)) return;
                 foreach (var dependency in node.dependencies) Order(dependency, visited, ordered);
@@ -78,7 +94,8 @@ namespace RiseOn.Bootstrap {
 
             static void Visit(BootNode node, HashSet<BootNode> visited, List<BootNode> path, BootPlan plan) {
                 if (path.Contains(node)) {
-                    plan.AddError("Dependency cycle: " + string.Join(" -> ", path.Skip(path.IndexOf(node)).Append(node).Select(x => x.id)), node.id, "After");
+                    var cycle = path.Skip(path.IndexOf(node)).Append(node).ToList();
+                    plan.AddError("Dependency cycle: " + string.Join(" -> ", cycle.Select((x, i) => i > 0 && cycle[i - 1].pulledBy.TryGetValue(x, out var origin) ? $"{x.id} (extends {origin.id}, which {cycle[i - 1].id} requires)" : x.id)), node.id, "After");
                     return;
                 }
                 if (!visited.Add(node)) return;

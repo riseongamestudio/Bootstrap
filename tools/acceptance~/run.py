@@ -10,7 +10,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--project', type=Path, required=True)
     parser.add_argument('--unity', type=Path, required=True)
-    parser.add_argument('--case', choices=['targets', 'addressables', 'template', 'sandbox', 'settings'], required=True)
+    parser.add_argument('--case', choices=['targets', 'template', 'sandbox', 'settings'], required=True)
     parser.add_argument('--timeout', type=int, default=600)
     parser.add_argument('--tooling', type=Path, required=True, help='Verified pinned UPM checkout or bundle')
     args = parser.parse_args()
@@ -31,7 +31,6 @@ def main():
         raise ValueError('Use a positive timeout.')
     cases = {
         'targets': [('PlayerCompileProbe', 'Run'), ('PlayerCompileProbe', 'Run', '-bootIOS')],
-        'addressables': [('AddressablesProbe', 'Run')],
         'template': [('TemplateProbe', 'Generate'), ('TemplateProbe', 'Verify')],
         'sandbox': [('SandboxCompileProbe', 'Run')],
         'settings': [('BootBatchProbe', 'Run')],

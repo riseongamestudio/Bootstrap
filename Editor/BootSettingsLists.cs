@@ -12,9 +12,6 @@ namespace RiseOn.Bootstrap.Editor {
     internal sealed partial class BootSettingsProvider {
         private readonly SectionRows profileRows = new();
         private readonly SectionRows sceneRows = new();
-        private readonly SectionRows shaderRows = new();
-        private readonly List<(ShaderVariantCollection Value, Func<bool> Valid)> pickedShaders = new();
-        private bool shaderDropLit;
         private bool sceneDropLit;
 
         private void DrawProfileList(BootSettings settings) {
@@ -109,49 +106,6 @@ namespace RiseOn.Bootstrap.Editor {
             if (additions.Length == 0) return;
             Change(settings, () => BootPageRules.Insert(settings.scenes, index, additions));
             SessionState.SetBool("Bootstrap.SceneProfiles", true);
-        }
-        private void DrawShaders(BootSettings settings) {
-            const string key = "Bootstrap.Shaders";
-            if (!GUI.enabled) pickedShaders.Clear();
-            if (pickedShaders.Count > 0) {
-                var picked = pickedShaders.Where(item => item.Valid()).Select(item => item.Value).ToArray(); pickedShaders.Clear();
-                if (picked.Length > 0) Change(settings, () => BootPageRules.Insert(settings.shaders, settings.shaders.Count, picked));
-            }
-            Rect bar;
-            var type = Event.current.type;
-            using (var section = Section.Foldout(key, "Shader collections", "Collections warmed before startup. Add an asset or None; drop multiple collection assets in order.", buttons: 1, padded: false, showArrow: settings.shaders.Count > 0)) {
-                bar = section.Bar;
-                SectionRows.AddButton<object>(section, 0, "shader collection", null, _ => {
-                    var window = Sirenix.Utilities.Editor.GUIHelper.CurrentWindow;
-                    var revision = pickRevision;
-                    var shaders = settings.shaders;
-                    bool Valid() => ReferenceEquals(active, this) && revision == pickRevision && GUI.enabled
-                        && settings == BootSettings.Current && ReferenceEquals(settings.shaders, shaders);
-                    ObjectSearchWindow.Open(section.ButtonRect(0), "Shader collection", node => {
-                        if (!Valid()) return;
-                        if (node.Data is Object obj && !(obj is ShaderVariantCollection)) return;
-                        pickedShaders.Add((node.Data as ShaderVariantCollection, Valid));
-                        SessionState.SetBool(key, true);
-                        if (window) window.Repaint();
-                    }, typeof(ShaderVariantCollection), null, false);
-                });
-                if (section.Open) shaderRows.Draw(settings.shaders.Count, i => {
-                    var value = (ShaderVariantCollection)EditorGUILayout.ObjectField(settings.shaders[i], typeof(ShaderVariantCollection), false);
-                    if (value != settings.shaders[i]) Change(settings, () => settings.shaders[i] = value);
-                }, "Add or drop shader collections.",
-                    (from, to) => Change(settings, () => BootPageRules.Move(settings.shaders, from, to)),
-                    i => Change(settings, () => settings.shaders.RemoveAt(i)), "Remove shader collection",
-                    takes: TakesShader, drop: (index, objects) => DropShaders(settings, index, objects));
-            }
-            HandleHeaderDrop(bar, type, TakesShader, objects => DropShaders(settings, settings.shaders.Count, objects), ref shaderDropLit);
-        }
-        private static bool TakesShader(Object obj) => obj is ShaderVariantCollection && EditorUtility.IsPersistent(obj);
-        private void DropShaders(BootSettings settings, int index, IReadOnlyList<Object> objects) {
-            if (!GUI.enabled) return;
-            var collections = objects.Where(TakesShader).Cast<ShaderVariantCollection>().ToArray();
-            if (collections.Length == 0) return;
-            Change(settings, () => BootPageRules.Insert(settings.shaders, index, collections));
-            SessionState.SetBool("Bootstrap.Shaders", true);
         }
         private static void HandleHeaderDrop(Rect bar, EventType type, Func<Object, bool> takes, Action<IReadOnlyList<Object>> drop, ref bool lit) {
             var previous = lit;

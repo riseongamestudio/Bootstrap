@@ -28,7 +28,7 @@ namespace RiseOn.Bootstrap.Tests {
     }
     internal class FakeStep : BootStep {
         internal readonly BootStepSettings settings = new();
-        internal BootStep dependency;
+        internal BootStep dependency, extends;
         internal Func<BootContext, CancellationToken, Task<BootResult>> execute;
         internal string lane;
         internal int runs;
@@ -39,7 +39,7 @@ namespace RiseOn.Bootstrap.Tests {
         public override BootStepSettings CreateDefaults() { return settings; }
         public override string Lane => lane;
         public override bool CanRetry => true;
-        public override void Declare(BootDeclaration declaration) { declaration.Stages<TestStage>(); if (dependency != null) declaration.Requires(dependency); if (handoff) declaration.RequiresBlockingSteps(); }
+        public override void Declare(BootDeclaration declaration) { declaration.Stages<TestStage>(); if (dependency != null) declaration.Requires(dependency); if (extends != null) declaration.Extends(extends); if (handoff) declaration.RequiresBlockingSteps(); }
         public override UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) { runs++; context.Begin(TestStage.Prepare); return execute?.Invoke(context, token).AsImmediate() ?? UniTask.FromResult(BootResult.Succeeded()); }
         internal Player player;
         public override UniTask<BootBranch> HandleFailureAsync(BootFailure failure, BootContext context, CancellationToken token) => player?.AskAsync(failure, context, token) ?? base.HandleFailureAsync(failure, context, token);
@@ -98,6 +98,32 @@ namespace RiseOn.Bootstrap.Tests {
             Assert.That(run.Snapshot.State, Is.EqualTo(BootRunState.Invalid));
             Assert.That(run.Snapshot.Errors.Any(x => x.Contains(background ? "handoff must be blocking" : "Dependency cycle")), Is.True);
             Assert.That(handoff.runs, Is.Zero); Assert.That(required.runs, Is.Zero);
+        }
+        [TestCase(true, false, 1)] [TestCase(false, false, 0)] [TestCase(true, true, 0)]
+        public void DependentsOfAStepNeedItsExtensionsToo(bool enabled, bool background, int required) {
+            var save = new FakeStep(); var gate = new TaskCompletionSource<BootResult>();
+            var cloud = new OtherStep { extends = save, execute = (_, _) => gate.Task };
+            cloud.CreateDefaults().Enabled = enabled; cloud.CreateDefaults().Background = background;
+            var game = new ThirdStep { dependency = save };
+            using var run = new BootHarness(game, save, cloud);
+            run.Start(); for (var i = 0; i < 4; i++) run.Tick();
+            Assert.That(game.runs, Is.EqualTo(1 - required), "The game waits for the extension only while it blocks.");
+            if (enabled) gate.SetResult(BootResult.Failed(Failure())); for (var i = 0; i < 4; i++) run.Tick();
+            Assert.That(run.Snapshot.Steps.Single(x => x.Name == game.Name).State, Is.EqualTo(BootState.Finished));
+            Assert.That(game.runs, Is.EqualTo(1 - required), "It is skipped when the extension leaves nothing to go on with.");
+        }
+        [Test] public void ExtensionsOfOneStepDoNotNeedEachOther() {
+            var save = new FakeStep(); var cloud = new OtherStep { extends = save }; var backup = new ThirdStep { extends = save };
+            using var run = new BootHarness(cloud, backup, save);
+            run.Start(); for (var i = 0; i < 4; i++) run.Tick();
+            Assert.That(cloud.runs + backup.runs, Is.EqualTo(2));
+        }
+        [Test] public void ACycleThroughAnExtensionSaysWhereItCameFrom() {
+            var save = new FakeStep(); var auth = new OtherStep { dependency = save }; var cloud = new ThirdStep { dependency = auth, extends = save };
+            using var run = new BootHarness(auth, save, cloud);
+            run.Start(); run.Tick();
+            Assert.That(run.Snapshot.State, Is.EqualTo(BootRunState.Invalid));
+            Assert.That(run.Snapshot.Errors.Single(x => x.Contains("Dependency cycle")), Does.Match(@"-> \S+ \(extends \S+, which \S+ requires\)"));
         }
         [Test] public void GameplayHandoffWaitsForTheAnswerToAFailure() {
             var required = new FakeStep { player = new(), execute = (_, _) => Task.FromResult(BootResult.Failed(Failure())) };

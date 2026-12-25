@@ -4,7 +4,6 @@
   "references": [
     "UniTask",
     "RiseOn.Bootstrap",
-    "RiseOn.Bootstrap.CommonSteps",
     "RiseOn.Bootstrap.Loading",
     "RiseOn.Bootstrap.Testing",
     "UnityEngine.UI"

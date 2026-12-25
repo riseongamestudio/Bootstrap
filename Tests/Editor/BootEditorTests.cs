@@ -8,11 +8,6 @@ using UnityEngine.TestTools;
 namespace RiseOn.Bootstrap.Tests {
     [PrebuildSetup(typeof(BootTestSetup))]
     public class BootEditorTests {
-        [Test] public void GeneratedProductionCatalogContainsSharedStepsAcrossAssemblies() {
-            var plan = BootPlan.Catalog();
-            Assert.That(plan.nodes.Any(x => ReferenceEquals(x.step, ShaderSdk.Boot)), Is.True);
-        }
-
         [Test] public void GeneratedCatalogPreservesPublicSdkFacadeIdentityIncludingBaseTypedProperties() {
             var plan = BootPlan.Catalog();
             var facades = System.AppDomain.CurrentDomain.GetAssemblies().Where(assembly => assembly.GetName().Name.StartsWith("RiseOn.") && !assembly.GetName().Name.Contains("Editor") && !assembly.GetName().Name.Contains("Test"))

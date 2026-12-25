@@ -51,8 +51,7 @@ namespace RiseOn.Bootstrap.Editor {
             EditorApplication.projectChanged -= Refresh;
             root = null;
             stepRows.Clear();
-            pickedShaders.Clear();
-            shaderDropLit = sceneDropLit = false;
+            sceneDropLit = false;
         }
         internal static void Leave(Func<string, string, string, string, bool> confirm) {
             if (!BootProfilesFile.Pending()) return;
@@ -111,8 +110,6 @@ namespace RiseOn.Bootstrap.Editor {
                     if (loadingOrder != settings.loadingSortingOrder) Change(settings, () => settings.loadingSortingOrder = loadingOrder);
                 }
             }
-            Mark(null, nameof(BootSettings.shaders));
-            DrawShaders(settings);
             DrawRegisteredSteps();
             using (var section = Section.Foldout("Bootstrap.Report", "Latest run", "Includes unfinished attempts and background work.")) {
                 if (section.Open) {
@@ -171,7 +168,6 @@ namespace RiseOn.Bootstrap.Editor {
             selected = step; focus = (step ?? "Startup") + "." + field; navigate = true;
             GUIUtility.keyboardControl = 0;
             SessionState.SetBool(step == null ? (field is "Profiles" ? "Bootstrap.Profiles" : field is "SceneProfiles" ? "Bootstrap.SceneProfiles" : "Bootstrap.Common") : "Bootstrap.Step." + profileId + "." + step, true);
-            if (step == null && field == nameof(BootSettings.shaders)) SessionState.SetBool("Bootstrap.Shaders", true);
             if (step != null) {
                 var prefix = "Bootstrap.Step." + profileId + "." + step;
                 if (field == "After") SessionState.SetBool(prefix + ".After", true);
@@ -255,7 +251,7 @@ namespace RiseOn.Bootstrap.Editor {
                 var limit = EditorGUILayout.FloatField(new GUIContent("Time limit (seconds)", "Zero waits as long as the step needs. Past the limit the step fails like any other. Time in the background or waiting for the player does not count."), original.TimeLimit);
                 if (EditorGUI.EndChangeCheck()) ChangeStep(node, original, () => { original.Enabled = enabled; original.Background = background; original.Weight = weight; original.SlowSeconds = slow; original.TimeLimit = limit; });
                 if (node.declaration.blockingSteps) EditorGUILayout.HelpBox("Gameplay handoff waits for every enabled blocking step. Configure startup requirements with Enabled and Background; dependencies are automatic. A blocking step cannot run after this handoff.", MessageType.Info);
-                foreach (var dependency in node.dependencies.Where(x => !original.After.Contains(x.id))) EditorGUILayout.LabelField("Required", BootPageRules.Caption(dependency.step.Name), Section.CutLabel);
+                foreach (var dependency in node.dependencies.Where(x => !original.After.Contains(x.id))) EditorGUILayout.LabelField("Required", BootPageRules.Caption(dependency.step.Name) + (node.pulledBy.TryGetValue(dependency, out var origin) ? " (extends " + BootPageRules.Caption(origin.step.Name) + ")" : ""), Section.CutLabel);
                 DrawPredecessors(node, original);
                 DrawStages(node, original);
                 Mark(node.id, nameof(BootStepSettings.WaitingText));
