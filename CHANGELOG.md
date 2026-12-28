@@ -2,6 +2,10 @@
 
 Format [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), version according to [Semantic Versioning](https://semver.org/).
 
+## [10.1.2] - 2026-12-28
+
+- The Editor simulation of a step belongs to this project. Before, it changed every project on the computer.
+
 ## [10.1.1] - 2026-12-25
 
 - A checkout that changes line endings, which Git does on Windows, no longer makes the generated profile keys look edited or out of date.

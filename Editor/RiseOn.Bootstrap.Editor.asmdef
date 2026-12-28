@@ -5,6 +5,7 @@
     "UniTask",
     "RiseOn.Bootstrap",
     "RiseOn.Bootstrap.Loading",
+    "RiseOn.Core",
     "RiseOn.Core.Editor",
     "Sirenix.OdinInspector.Attributes",
     "UnityEngine.UI",

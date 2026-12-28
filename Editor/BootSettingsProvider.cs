@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using RiseOn.Core;
 using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEngine;
@@ -259,7 +260,7 @@ namespace RiseOn.Bootstrap.Editor {
                 if (waiting != original.WaitingText) ChangeStep(node, original, () => original.WaitingText = waiting);
                 DrawOptions(node, original);
                 foreach (var editor in BootEditorCatalog.editors.Where(x => x.Supports(node.step))) editor.Draw(node.step);
-                ChoiceFieldUtility.Value(new GUIContent("Editor simulation"), new[] { ("Normal", 0), ("Failure", 1), ("Slow", 2) }, EditorPrefs.GetInt("RiseOn.Bootstrap.Simulation." + node.id), value => EditorPrefs.SetInt("RiseOn.Bootstrap.Simulation." + node.id, value));
+                ChoiceFieldUtility.Value(new GUIContent("Editor simulation"), new[] { ("Normal", 0), ("Failure", 1), ("Slow", 2) }, EditorDevice.GetInt("RiseOn.Bootstrap.Simulation." + node.id), value => EditorDevice.SetInt("RiseOn.Bootstrap.Simulation." + node.id, value));
         }
         private Func<bool> CaptureProfilePick(BootSettings settings) {
             var revision = pickRevision;

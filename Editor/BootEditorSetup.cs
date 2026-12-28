@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using RiseOn.Core;
 using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEngine;
@@ -29,7 +30,7 @@ namespace RiseOn.Bootstrap.Editor {
             return AssetDatabase.AssetPathToGUID(path);
         }
         private static Dictionary<string, (int, double)> Simulations() {
-            return BootCatalog.editor.Keys.ToDictionary(x => x, x => (EditorPrefs.GetInt("RiseOn.Bootstrap.Simulation." + x), 10d));
+            return BootCatalog.editor.Keys.ToDictionary(x => x, x => (EditorDevice.GetInt("RiseOn.Bootstrap.Simulation." + x), 10d));
         }
         [MenuItem("Assets/Create/RiseOn/Boot Step", false, 100)]
         private static void CreateStep() {
